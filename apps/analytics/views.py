@@ -17,7 +17,11 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth import get_user_model
 from apps.cagadas.models import Cagada
 from apps.ubicaciones.geografia import mayor_distancia
-from apps.cagadas.rachas import HITOS_RACHA, resumen_racha
+from apps.cagadas.rachas import (
+    HITOS_RACHA,
+    racha_mas_larga,
+    resumen_racha,
+)
 
 
 Usuario = get_user_model()
@@ -950,7 +954,8 @@ def _metrica(
 ):
     """
     Una fila del duelo: valores de ambos, quién gana y el reparto de la barra.
-    tipo: 'numero', 'duracion' o 'nota' (cómo se muestra en la plantilla).
+    tipo: 'numero', 'duracion', 'nota', 'distancia' o 'dias'
+    (cómo se muestra en la plantilla).
     """
 
     if puntua:
@@ -1352,6 +1357,10 @@ def analytics_comparacion(request, usuario_id):
     fidelidad_actual = _fidelidad(cagadas_actual)
     fidelidad_comparado = _fidelidad(cagadas_comparado)
 
+    # Racha más larga con cagadas públicas (incluida la que está en curso)
+    racha_actual = racha_mas_larga(cagadas_actual)
+    racha_comparado = racha_mas_larga(cagadas_comparado)
+
     usuarios_comparables = (
         Usuario.objects
         .filter(is_active=True)
@@ -1371,6 +1380,14 @@ def analytics_comparacion(request, usuario_id):
             resumen_actual['total_cagadas'],
             resumen_comparado['total_cagadas'],
             criterio='Más constante',
+        ),
+        _metrica(
+            '🔥',
+            'Racha más larga',
+            'dias',
+            racha_actual,
+            racha_comparado,
+            criterio='Racha imparable',
         ),
         _metrica(
             '⏱️',
