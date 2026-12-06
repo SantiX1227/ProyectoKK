@@ -1,6 +1,6 @@
 /* static/css/landing.css
    ==========================================================================
-   Pantalla de inicio: saludo, botón principal y accesos rápidos.
+   Pantalla de inicio: saludo, botón principal, racha diaria y accesos rápidos.
    La barra de navegación es global y vive en base.css.
    ========================================================================== */
 
@@ -229,5 +229,163 @@
     transform: scale(0.97);
     border-color: var(--border-strong);
     box-shadow: var(--shadow-md);
+  }
+}
+
+
+/* ==========================================================================
+   3. Racha diaria (dentro del hero)
+   --------------------------------------------------------------------------
+   La llama y sus colores por estado viven en base.css (sección 13).
+   #racha-landing es también el destino de la animación de la racha.
+   ========================================================================== */
+
+.racha-landing {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 1.75rem;
+  padding: 0.8rem 1.1rem 0.8rem 0.8rem;
+  border-radius: var(--radius-lg);
+  background: rgba(42, 18, 6, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  text-align: left;
+  transition: transform var(--transition), background-color var(--transition);
+}
+
+.racha-landing:focus-visible {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+/* Hornilla oscura detrás de la llama para que destaque sobre el naranja */
+.racha-landing-llama {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background: rgba(30, 10, 2, 0.45);
+}
+
+.racha-landing-svg {
+  width: 36px;
+  height: 45px;
+}
+
+.racha-landing-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.racha-landing-titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.racha-landing-titulo strong {
+  margin-right: 0.15rem;
+  font-size: 1.9rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  vertical-align: -0.15em;
+}
+
+.racha-landing-detalle {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.racha-landing-flecha {
+  flex-shrink: 0;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Activa: halo cálido que respira */
+.racha-landing.racha-activa {
+  background: rgba(42, 18, 6, 0.34);
+  border-color: rgba(253, 230, 138, 0.55);
+}
+
+.racha-landing.racha-activa::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px rgba(253, 230, 138, 0.35), 0 0 26px rgba(253, 186, 70, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  animation: racha-respirar 2.6s ease-in-out infinite;
+}
+
+.racha-activa .racha-landing-titulo strong {
+  color: #fde68a;
+}
+
+/* En peligro: borde discontinuo que llama la atención */
+.racha-landing.racha-en_peligro {
+  border: 2px dashed rgba(253, 230, 138, 0.8);
+}
+
+.racha-en_peligro .racha-landing-detalle {
+  font-weight: 700;
+  color: #fde68a;
+}
+
+/* Apagada: todo en grises */
+.racha-landing.racha-apagada {
+  background: rgba(60, 50, 44, 0.42);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.racha-apagada .racha-landing-llama {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.racha-apagada .racha-landing-titulo,
+.racha-apagada .racha-landing-detalle,
+.racha-apagada .racha-landing-flecha {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+@keyframes racha-respirar {
+  0%, 100% { opacity: 0.15; }
+  50%      { opacity: 1; }
+}
+
+@media (hover: hover) {
+  .racha-landing:hover {
+    color: #ffffff;
+    text-decoration: none;
+    transform: translateY(-2px);
+    background-color: rgba(42, 18, 6, 0.4);
+  }
+}
+
+@media (hover: none) {
+  .racha-landing:active {
+    transform: scale(0.98);
+  }
+}
+
+@media (max-width: 600px) {
+  .racha-landing {
+    margin-top: 1.5rem;
+  }
+
+  .racha-landing-titulo strong {
+    font-size: 1.7rem;
   }
 }

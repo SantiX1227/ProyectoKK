@@ -18,6 +18,51 @@
         <a href="{% url 'registrar_cagada' %}" class="hero-cta">
             ⏱️ Registrar cagada
         </a>
+
+        <a
+            href="{% url 'analytics' %}#racha"
+            class="racha-landing racha-{{ racha.estado }}"
+            id="racha-landing"
+        >
+            <span class="racha-landing-llama">
+                {% include 'includes/llama_racha.html' with clase='racha-landing-svg' %}
+            </span>
+
+            <span class="racha-landing-texto">
+                {% if racha.estado == 'apagada' %}
+
+                    <span class="racha-landing-titulo">Racha apagada</span>
+                    <span class="racha-landing-detalle">
+                        {% if racha.mejor %}
+                            Tu récord: {{ racha.mejor.dias }} día{{ racha.mejor.dias|pluralize }}.
+                        {% endif %}
+                        Registra hoy para encenderla.
+                    </span>
+
+                {% else %}
+
+                    <span class="racha-landing-titulo">
+                        <strong>{{ racha.actual }}</strong>
+                        día{{ racha.actual|pluralize }} de racha
+                    </span>
+                    <span class="racha-landing-detalle">
+                        {% if racha.estado == 'en_peligro' %}
+                            ⏳ Se apaga a medianoche. ¡Registra hoy!
+                        {% elif racha.es_record and racha.actual > 1 %}
+                            🏆 ¡Es tu récord!
+                        {% elif racha.siguiente_hito %}
+                            Te falta{{ racha.faltan_para_hito|pluralize:"n" }}
+                            {{ racha.faltan_para_hito }} día{{ racha.faltan_para_hito|pluralize }} para la meta de {{ racha.siguiente_hito }}
+                        {% else %}
+                            🏅 ¡Todas las metas superadas!
+                        {% endif %}
+                    </span>
+
+                {% endif %}
+            </span>
+
+            <span class="racha-landing-flecha" aria-hidden="true">›</span>
+        </a>
     </section>
 
     <section class="shortcuts">
