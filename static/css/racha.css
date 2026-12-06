@@ -1,0 +1,380 @@
+/* static/css/racha.css
+   ==========================================================================
+   Animación «racha encendida» (templates/includes/racha_celebracion.html)
+   --------------------------------------------------------------------------
+   Guion (≈ 4 s) — los retrasos de cada animación siguen este orden:
+     0,00 s  Se oscurece la pantalla
+     0,25 s  Sube el inodoro con un rebote
+     0,90 s  Se abre la tapa y la taza brilla por dentro
+     1,15 s  La taza tiembla
+     1,45 s  Brotan las llamas y saltan chispas
+     2,55 s  El inodoro cae; las llamas se funden en la llama de la racha
+     2,90 s  Aparecen el título y los días de ayer
+     3,40 s  (racha.js) El número salta al de hoy (5 → 6)
+     4,00 s  (racha.js) La llama vuela hasta la tarjeta de la landing
+   Solo se animan transform y opacity para que vaya fluido en el móvil.
+   ========================================================================== */
+
+.racha-celebracion {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  overflow: hidden;
+  color: #ffffff;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Oculta hasta que racha.js la muestra (sin JS nunca tapa la página) */
+.racha-celebracion[hidden] {
+  display: none;
+}
+
+.rc-fondo {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(110, 36, 6, 0.95) 0%, rgba(16, 6, 2, 0.97) 68%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: rc-aparecer 0.35s ease both;
+}
+
+.rc-contenido {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Escena: mismo alto/ancho que el viewBox del inodoro (200 × 240) */
+.rc-escena {
+  position: relative;
+  width: min(68vw, 280px);
+  aspect-ratio: 200 / 240;
+}
+
+
+/* --------------------------------------------------------------------------
+   Resplandor detrás de la escena
+   -------------------------------------------------------------------------- */
+
+.rc-resplandor {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 150%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 186, 70, 0.55) 0%, rgba(228, 87, 46, 0.25) 35%, transparent 65%);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: rc-resplandor 1.4s ease-out 1.3s forwards;
+}
+
+
+/* --------------------------------------------------------------------------
+   Inodoro
+   -------------------------------------------------------------------------- */
+
+.rc-inodoro-mover {
+  position: absolute;
+  inset: 0;
+  animation:
+    rc-entrar 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both,
+    rc-salir 0.55s cubic-bezier(0.55, 0, 0.75, 0.3) 2.55s forwards;
+}
+
+.rc-inodoro {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: rc-temblar 0.4s linear 1.15s;
+}
+
+.rc-porcelana {
+  fill: #fdfbf7;
+  stroke: #d8cdc0;
+  stroke-width: 2;
+}
+
+.rc-boton {
+  fill: #e5ddd3;
+}
+
+.rc-sombra {
+  fill: rgba(0, 0, 0, 0.35);
+}
+
+.rc-hueco {
+  fill: #3b2a1f;
+}
+
+.rc-brillo {
+  fill: #f59e0b;
+  opacity: 0;
+  animation: rc-brillar 0.6s ease-in 0.95s forwards;
+}
+
+/* El borde delantero no lleva trazo arriba: solo tapa la base de las llamas */
+.rc-borde {
+  stroke: none;
+}
+
+.rc-tapa-cerrada,
+.rc-tapa-abierta,
+.rc-llama {
+  transform-box: fill-box;
+}
+
+.rc-tapa-cerrada {
+  transform-origin: 50% 0%;
+  animation: rc-tapa-cerrar 0.25s ease-in 0.9s forwards;
+}
+
+.rc-tapa-abierta {
+  transform-origin: 50% 100%;
+  transform: scaleY(0);
+  animation: rc-tapa-abrir 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 1.1s forwards;
+}
+
+
+/* --------------------------------------------------------------------------
+   Llamas y chispas
+   -------------------------------------------------------------------------- */
+
+.rc-llama {
+  transform-origin: 50% 100%;
+  transform: scale(0);
+  animation: rc-brotar 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) var(--retraso, 1.45s) forwards;
+}
+
+.rc-llama-izq { --retraso: 1.6s; }
+.rc-llama-der { --retraso: 1.7s; }
+
+.rc-llamas {
+  animation: rc-desvanecer 0.3s ease 2.5s forwards;
+}
+
+.rc-chispas {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+}
+
+.rc-chispas span {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
+  border-radius: 50%;
+  background-color: #fde68a;
+  box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.9);
+  opacity: 0;
+  animation: rc-chispa 1s ease-out var(--d) 2;
+}
+
+
+/* --------------------------------------------------------------------------
+   Llama final (la de la racha) y textos
+   -------------------------------------------------------------------------- */
+
+/* Ocupa el mismo hueco que la llama central del inodoro */
+.rc-llama-vuelo {
+  position: absolute;
+  left: 29%;
+  top: 12.5%;
+  width: 42%;
+  height: 46.7%;
+}
+
+.rc-llama-final {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  animation: rc-llama-final 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 2.5s forwards;
+}
+
+.rc-llama-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.7));
+}
+
+.rc-titulo,
+.rc-dias {
+  opacity: 0;
+  animation: rc-subir 0.5s ease-out 2.9s forwards;
+}
+
+.rc-titulo {
+  margin-top: 0.5rem;
+  font-size: clamp(1.6rem, 6vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.rc-dias {
+  margin-top: 0.25rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  animation-delay: 3.05s;
+}
+
+.rc-numero {
+  display: inline-block;
+  margin-right: 0.2rem;
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  vertical-align: -0.12em;
+}
+
+/* Salto de ayer a hoy: el número nuevo entra grande y se asienta */
+.rc-numero.rc-numero-sube {
+  animation: rc-numero-sube 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rc-saltar {
+  position: absolute;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+
+/* --------------------------------------------------------------------------
+   Salida: racha.js desvanece el fondo y hace volar .rc-llama-vuelo
+   (con element.animate, que manda sobre las animaciones CSS)
+   -------------------------------------------------------------------------- */
+
+.racha-celebracion.rc-saliendo {
+  pointer-events: none;
+}
+
+/* La tarjeta espera a la llama y la "recibe" con un salto */
+.racha-landing.rc-esperando .racha-landing-svg {
+  opacity: 0;
+}
+
+.racha-landing.rc-recibida {
+  animation: rc-recibir 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rc-recibida .racha-landing-titulo strong {
+  display: inline-block;
+  animation: rc-recibir-numero 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+
+/* --------------------------------------------------------------------------
+   Keyframes
+   -------------------------------------------------------------------------- */
+
+@keyframes rc-aparecer {
+  from { opacity: 0; }
+}
+
+@keyframes rc-entrar {
+  from { opacity: 0; transform: translateY(55vh) scale(0.6); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes rc-salir {
+  to { opacity: 0; transform: translateY(45vh) scale(0.5) rotate(8deg); }
+}
+
+@keyframes rc-temblar {
+  0%, 100% { transform: none; }
+  20%      { transform: translate(-4px, 1px) rotate(-1.5deg); }
+  40%      { transform: translate(4px, -1px) rotate(1.5deg); }
+  60%      { transform: translate(-3px, 1px) rotate(-1deg); }
+  80%      { transform: translate(3px, 0) rotate(1deg); }
+}
+
+@keyframes rc-brillar {
+  to { opacity: 0.9; }
+}
+
+@keyframes rc-tapa-cerrar {
+  to { transform: scaleY(0); }
+}
+
+@keyframes rc-tapa-abrir {
+  to { transform: scaleY(1); }
+}
+
+@keyframes rc-brotar {
+  from { transform: scale(0.2, 0); }
+  to   { transform: scale(1, 1); }
+}
+
+@keyframes rc-desvanecer {
+  to { opacity: 0; }
+}
+
+@keyframes rc-chispa {
+  0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--x), -150px) scale(0.3); }
+}
+
+@keyframes rc-resplandor {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  60%  { opacity: 1; }
+  100% { opacity: 0.8; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes rc-llama-final {
+  0%   { opacity: 0; transform: none; }
+  30%  { opacity: 1; }
+  100% { opacity: 1; transform: translateY(18%) scale(1.25); }
+}
+
+@keyframes rc-subir {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes rc-numero-sube {
+  0%   { transform: translateY(-0.4em) scale(1.8); }
+  100% { transform: none; }
+}
+
+@keyframes rc-recibir {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes rc-recibir-numero {
+  0%   { transform: scale(0.4); }
+  100% { transform: scale(1); }
+}
+
+
+/* --------------------------------------------------------------------------
+   Movimiento reducido: sin coreografía, directamente la llama y el texto
+   (base.css ya acorta las duraciones; aquí se quitan también los retrasos)
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .racha-celebracion *,
+  .racha-celebracion *::before,
+  .racha-celebracion *::after {
+    animation-delay: 0s !important;
+  }
+}

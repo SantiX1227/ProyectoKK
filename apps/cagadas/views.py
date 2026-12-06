@@ -5,6 +5,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 
 from .forms import CagadaForm, EditarCagadaForm
 from .models import Cagada
+from .rachas import resumen_racha
 
 
 @login_required
@@ -25,7 +26,19 @@ def registrar_cagada(request):
 
             cagada.usuario = request.user
 
+            # Racha antes y después de guardar: si sube, la landing lo celebra
+            cagadas_usuario = Cagada.objects.filter(
+                usuario=request.user
+            )
+
+            racha_antes = resumen_racha(cagadas_usuario)['actual']
+
             cagada.save()
+
+            racha_despues = resumen_racha(cagadas_usuario)['actual']
+
+            if racha_despues > racha_antes:
+                request.session['racha_encendida'] = True
 
             messages.success(
                 request,

@@ -4,7 +4,9 @@
 /* Modal de aviso (mensajes de Django).
    La plantilla lo pinta con "open" (visible aunque no haya JS);
    aquí se reabre con showModal() para que sea un modal real:
-   fondo oscuro, foco atrapado y cierre con Esc. */
+   fondo oscuro, foco atrapado y cierre con Esc.
+   Si en la página está la animación de la racha, el aviso espera
+   a que termine (evento "racha:terminada" de racha.js). */
 document.addEventListener('DOMContentLoaded', () => {
 
     const modal = document.getElementById('modal-aviso');
@@ -14,7 +16,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     modal.close();
-    modal.showModal();
+
+    if (document.getElementById('racha-celebracion')) {
+        document.addEventListener(
+            'racha:terminada',
+            () => modal.showModal(),
+            { once: true }
+        );
+    } else {
+        modal.showModal();
+    }
 
     // Tocar fuera del recuadro (en el fondo) también lo cierra
     modal.addEventListener('click', (evento) => {

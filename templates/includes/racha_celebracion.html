@@ -1,0 +1,114 @@
+{% comment %}
+Animación «racha encendida»: un inodoro del que salen llamas que se
+convierten en la llama de la racha y vuelan a la tarjeta de la landing.
+Solo se pinta cuando la vista pasa racha_encendida (una vez, al encender
+o alargar la racha). Estilos en racha.css y coreografía en racha.js.
+Va con "hidden": racha.js la muestra, así sin JS nunca tapa la página.
+{% endcomment %}
+<div
+    class="racha-celebracion racha-activa"
+    id="racha-celebracion"
+    role="status"
+    aria-live="polite"
+    hidden
+>
+    <div class="rc-fondo"></div>
+
+    <div class="rc-contenido">
+
+        <div class="rc-escena" aria-hidden="true">
+
+            <span class="rc-resplandor"></span>
+
+            <div class="rc-inodoro-mover">
+                <svg class="rc-inodoro" viewBox="0 0 200 240" focusable="false">
+
+                    <ellipse class="rc-sombra" cx="100" cy="232" rx="58" ry="7" />
+
+                    {# Cisterna #}
+                    <rect class="rc-porcelana" x="46" y="8" width="108" height="72" rx="12" />
+                    <rect class="rc-boton" x="88" y="2" width="24" height="9" rx="4" />
+
+                    {# Tapa abierta (crece hacia arriba al abrirse) #}
+                    <rect class="rc-porcelana rc-tapa-abierta" x="56" y="40" width="88" height="100" rx="44" />
+
+                    {# Taza #}
+                    <path
+                        class="rc-porcelana"
+                        d="M40 140C40 182 62 198 80 202L76 226H124L120 202C138 198 160 182 160 140Z"
+                    />
+                    <ellipse class="rc-porcelana" cx="100" cy="140" rx="62" ry="22" />
+                    <ellipse class="rc-hueco" cx="100" cy="142" rx="44" ry="13" />
+                    <ellipse class="rc-brillo" cx="100" cy="142" rx="44" ry="13" />
+
+                    {# Llamas que brotan de la taza #}
+                    <g class="rc-llamas">
+                        <g class="rc-llama rc-llama-izq">
+                            <g transform="rotate(-16 66 142)">
+                                <svg x="40" y="70" width="52" height="72" viewBox="0 0 64 80">
+                                    <path class="llama-capa llama-exterior" d="M32 2C35 15 50 24 53 42C56 62 46 78 32 78C17 78 8 67 10 50C11 40 17 34 19 24C24 31 25 36 27 39C29 27 34 17 32 2Z" />
+                                    <path class="llama-capa llama-media" d="M33 28C36 39 46 46 46 59C46 70 39 77 32 77C24 77 18 71 18 61C18 53 23 48 25 42C27 47 29 50 30 52C32 44 35 37 33 28Z" />
+                                    <path class="llama-capa llama-nucleo" d="M32 50C35 57 40 61 40 67C40 73 36 77 32 77C27 77 24 73 24 68C24 62 29 59 32 50Z" />
+                                </svg>
+                            </g>
+                        </g>
+                        <g class="rc-llama rc-llama-der">
+                            <g transform="rotate(16 134 142)">
+                                <svg x="108" y="70" width="52" height="72" viewBox="0 0 64 80">
+                                    <path class="llama-capa llama-exterior" d="M32 2C35 15 50 24 53 42C56 62 46 78 32 78C17 78 8 67 10 50C11 40 17 34 19 24C24 31 25 36 27 39C29 27 34 17 32 2Z" />
+                                    <path class="llama-capa llama-media" d="M33 28C36 39 46 46 46 59C46 70 39 77 32 77C24 77 18 71 18 61C18 53 23 48 25 42C27 47 29 50 30 52C32 44 35 37 33 28Z" />
+                                    <path class="llama-capa llama-nucleo" d="M32 50C35 57 40 61 40 67C40 73 36 77 32 77C27 77 24 73 24 68C24 62 29 59 32 50Z" />
+                                </svg>
+                            </g>
+                        </g>
+                        <g class="rc-llama rc-llama-centro">
+                            <svg x="58" y="30" width="84" height="112" viewBox="0 0 64 80">
+                                <path class="llama-capa llama-exterior" d="M32 2C35 15 50 24 53 42C56 62 46 78 32 78C17 78 8 67 10 50C11 40 17 34 19 24C24 31 25 36 27 39C29 27 34 17 32 2Z" />
+                                <path class="llama-capa llama-media" d="M33 28C36 39 46 46 46 59C46 70 39 77 32 77C24 77 18 71 18 61C18 53 23 48 25 42C27 47 29 50 30 52C32 44 35 37 33 28Z" />
+                                <path class="llama-capa llama-nucleo" d="M32 50C35 57 40 61 40 67C40 73 36 77 32 77C27 77 24 73 24 68C24 62 29 59 32 50Z" />
+                            </svg>
+                        </g>
+                    </g>
+
+                    {# Borde delantero de la taza: tapa la base de las llamas #}
+                    <path
+                        class="rc-porcelana rc-borde"
+                        d="M38 140A62 22 0 0 0 162 140L144 142A44 13 0 0 1 56 142Z"
+                    />
+
+                    {# Tapa cerrada (se pliega hacia atrás al abrirse) #}
+                    <ellipse class="rc-porcelana rc-tapa-cerrada" cx="100" cy="137" rx="62" ry="22" />
+
+                </svg>
+            </div>
+
+            <div class="rc-chispas">
+                <span style="--x: -70px; --d: 1.55s;"></span>
+                <span style="--x: 40px; --d: 1.65s;"></span>
+                <span style="--x: -25px; --d: 1.75s;"></span>
+                <span style="--x: 80px; --d: 1.85s;"></span>
+                <span style="--x: -55px; --d: 1.95s;"></span>
+                <span style="--x: 15px; --d: 2.05s;"></span>
+                <span style="--x: 60px; --d: 2.15s;"></span>
+                <span style="--x: -90px; --d: 2.25s;"></span>
+            </div>
+
+            {# La llama de la racha: la misma de la landing; es la que vuela #}
+            <div class="rc-llama-vuelo">
+                <div class="rc-llama-final">
+                    {% include 'includes/llama_racha.html' with clase='rc-llama-svg' %}
+                </div>
+            </div>
+
+        </div>
+
+        <p class="rc-titulo">¡Racha encendida!</p>
+        <p class="rc-dias">
+            <strong class="rc-numero texto-fuego" data-dias="{{ racha.actual }}">{{ racha.actual }}</strong>
+            <span class="rc-unidad">día{{ racha.actual|pluralize }} seguido{{ racha.actual|pluralize }}</span>
+        </p>
+
+    </div>
+
+    <button type="button" class="rc-saltar">Saltar</button>
+</div>

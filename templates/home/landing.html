@@ -5,6 +5,10 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+
+    {% if racha_encendida %}
+        <link rel="stylesheet" href="{% static 'css/racha.css' %}">
+    {% endif %}
 {% endblock %}
 
 {% block content %}
@@ -97,5 +101,17 @@
         </a>
     </section>
 
+
+    {% if racha_encendida %}
+        {% include 'includes/racha_celebracion.html' %}
+    {% endif %}
+
 </main>
+{% endblock %}
+
+
+{% block extra_js %}
+    {% if racha_encendida %}
+        <script src="{% static 'js/racha.js' %}" defer></script>
+    {% endif %}
 {% endblock %}
