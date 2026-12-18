@@ -67,6 +67,16 @@
 
             <span class="racha-landing-flecha" aria-hidden="true">›</span>
         </a>
+
+        {# TEMPORAL: botón para ver la animación de la racha. Borrar luego. #}
+        {% if boton_prueba_racha %}
+            <a
+                href="?ver_racha=1"
+                style="position: relative; margin-top: 1rem; color: #ffffff; font-weight: 700; text-decoration: underline;"
+            >
+                🔥 Ver animación de la racha
+            </a>
+        {% endif %}
     </section>
 
     <section class="shortcuts">

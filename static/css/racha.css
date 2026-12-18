@@ -34,6 +34,17 @@
   display: none;
 }
 
+/* La capa vive dentro de <main class="hero">, que entra con la animación
+   "aparecer" (usa transform). Mientras un antepasado tiene transform,
+   position: fixed queda encerrado en su caja: la capa salía del tamaño
+   del hero y luego saltaba a pantalla completa. Este archivo solo se carga
+   el día de la celebración, así que ese día el hero no anima.
+   (No usar .hero:has(.racha-celebracion): al retirar la capa la regla deja
+   de cumplirse, el hero repite "aparecer" desde opacidad 0 y hay un flash.) */
+.hero {
+  animation: none;
+}
+
 .rc-fondo {
   position: absolute;
   inset: 0;
