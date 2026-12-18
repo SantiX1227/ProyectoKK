@@ -1083,9 +1083,11 @@ def analytics_comparacion(request, usuario_id):
 
     usuario_actual = request.user
 
+    # Solo usuarios activos, como en la lista de rivales (también por URL directa)
     usuario_comparado = get_object_or_404(
         Usuario,
-        id=usuario_id
+        id=usuario_id,
+        is_active=True
     )
 
     # No permitimos compararse contra uno mismo
