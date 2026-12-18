@@ -7,6 +7,8 @@ from django.contrib.auth import (
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.shortcuts import render, redirect
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 from django.contrib import messages
 
 from .forms import RegistroUsuarioForm, PerfilUsuarioForm
@@ -28,7 +30,19 @@ def iniciar_sesion(request):
         )
 
         if usuario is not None:
+
             login(request, usuario)
+
+            # Volver a la página que se quería abrir (?next=), solo si es de esta web
+            siguiente = request.GET.get('next')
+
+            if siguiente and url_has_allowed_host_and_scheme(
+                siguiente,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure()
+            ):
+                return redirect(siguiente)
+
             return redirect('home')
 
         return render(
@@ -42,6 +56,7 @@ def iniciar_sesion(request):
     return render(request, 'usuarios/login.html')
 
 @login_required
+@require_POST
 def cerrar_sesion(request):
 
     logout(request)

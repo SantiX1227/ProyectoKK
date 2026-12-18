@@ -35,7 +35,34 @@ class FechaNacimientoMixin:
         return fecha
 
 
-class RegistroUsuarioForm(FechaNacimientoMixin, UserCreationForm):
+class EmailUnicoMixin:
+    """
+    El login busca el correo sin distinguir mayúsculas (email__iexact),
+    así que «Ana@x.com» y «ana@x.com» deben contar como el mismo correo.
+    """
+
+    def clean_email(self):
+
+        email = self.cleaned_data.get(
+            'email'
+        )
+
+        repetido = (
+            Usuario.objects
+            .filter(email__iexact=email)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        )
+
+        if email and repetido:
+            raise forms.ValidationError(
+                'Ya existe una cuenta con este correo.'
+            )
+
+        return email
+
+
+class RegistroUsuarioForm(EmailUnicoMixin, FechaNacimientoMixin, UserCreationForm):
 
     email = forms.EmailField(
         required=True
@@ -64,7 +91,7 @@ class RegistroUsuarioForm(FechaNacimientoMixin, UserCreationForm):
             ),
         }
 
-class PerfilUsuarioForm(FechaNacimientoMixin, forms.ModelForm):
+class PerfilUsuarioForm(EmailUnicoMixin, FechaNacimientoMixin, forms.ModelForm):
 
     class Meta:
         model = Usuario
