@@ -58,6 +58,15 @@ frameworks de frontend) y pensada **primero para el móvil**.
 - Las cagadas marcadas como públicas aparecen en un **feed** con filtros y paginación.
 - **Reacciones** (5 tipos) sin recargar la página.
 
+### 🔥 Racha diaria
+- Cuenta los **días seguidos** con al menos una cagada. Está **activa** si hoy ya
+  registraste, **en peligro** si la última fue ayer (se apaga a medianoche) o **apagada**.
+- En el inicio, una tarjeta muestra la racha con una llama que cambia según su estado.
+- Al registrar la primera cagada del día, una **animación** celebra la racha: de un inodoro
+  salen llamas que se convierten en la llama de la racha y vuelan hasta la tarjeta.
+- En la analítica: racha actual, mejor racha, metas (3, 7, 14, 30, 50, 100 y 365 días),
+  % de días activos y rachas pasadas.
+
 ### 📊 Analítica
 - **Indicadores** generales: total, tiempo total, duración y calificación promedio.
 - **Temporal**: por día de la semana y por hora del día.
@@ -66,8 +75,8 @@ frameworks de frontend) y pensada **primero para el móvil**.
 
 ### 🥊 Comparación entre usuarios
 - Duelo cara a cara con otro usuario, **solo con cagadas públicas** de ambos.
-- **Marcador**: un punto por cada métrica ganada (más constante, más paciente, récord más
-  largo, mejor calidad, más explorador y **más trotamundos**).
+- **Marcador**: un punto por cada métrica ganada (más constante, **racha imparable**, más
+  paciente, récord más largo, mejor calidad, más explorador y **más trotamundos**).
 - Puntos fuertes y hábitos de cada uno (día favorito, hora pico, categoría y
   **"fiel a su trono"**), y tablas por categorías, días y horas.
 
@@ -84,8 +93,8 @@ frameworks de frontend) y pensada **primero para el móvil**.
 2. Desde el inicio pulsas **"Registrar cagada"**: inicias el cronómetro y lo terminas al
    acabar. Completas los detalles (ubicación, calificación, categoría…) y decides si es
    visible para otros.
-3. Tus registros alimentan el **historial**, la **analítica** y el **mapa**, que son
-   privados y cuentan todas tus cagadas.
+3. Tus registros alimentan el **historial**, la **analítica**, el **mapa** y tu **racha
+   diaria**, que son privados y cuentan todas tus cagadas.
 4. Las cagadas **públicas** aparecen en el **feed** y son las únicas que se usan en la
    **comparación** con otros usuarios, también las tuyas.
 
@@ -236,7 +245,8 @@ Abre **http://localhost:8000** en el navegador, crea una cuenta y empieza a regi
 config/                 Configuración de Django (settings.py, urls.py)
 apps/
   usuarios/             Modelo de usuario, registro, inicio de sesión por correo y perfil
-  cagadas/              Registro con cronómetro, historial, detalle, edición y eliminación
+  cagadas/              Registro con cronómetro, historial, detalle, edición, eliminación
+                        y cálculo de rachas (rachas.py)
   ubicaciones/          Lugares (CRUD), mapa y cálculos geográficos (geografia.py)
   feed/                 Feed público y reacciones
   analytics/            Analítica personal y comparación entre usuarios
@@ -244,7 +254,8 @@ apps/
 templates/              Plantillas HTML (una carpeta por app; base.html e includes/)
 static/
   css/                  Sistema de diseño (base.css) y estilos por sección
-  js/                   Cronómetro, reacciones, geolocalización, mapa y avisos
+  js/                   Cronómetro, reacciones, geolocalización, mapa, avisos y animación
+                        de la racha
 manage.py
 requirements.txt
 ```
@@ -267,14 +278,13 @@ requirements.txt
 ## Estado del proyecto
 
 En desarrollo. Ya funcionan el registro, las ubicaciones, el historial, el feed, la
-analítica, el mapa y la comparación, con el diseño final adaptado al móvil.
+analítica, el mapa, la racha diaria y la comparación, con el diseño final adaptado al móvil.
 
 Próximos pasos:
 
 - [ ] Tests automáticos.
 - [ ] Revisión funcional y de seguridad antes de publicar (servir las librerías del mapa
       desde el propio proyecto, HTTPS, configuración de producción).
-- [ ] Racha diaria (en la analítica, la comparación y la página de inicio).
 - [ ] Orden y filtros en el historial.
 - [ ] Comparación con valores de referencia de una persona promedio.
 - [ ] Mensajes automáticos con conclusiones en la analítica.
