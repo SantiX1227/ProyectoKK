@@ -149,6 +149,10 @@ AUTHENTICATION_BACKENDS = [
     'apps.usuarios.backends.EmailBackend',
 ]
 
+# Adónde manda @login_required cuando no hay sesión (por defecto sería
+# /accounts/login/, que no existe en esta app)
+LOGIN_URL = 'login'
+
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
