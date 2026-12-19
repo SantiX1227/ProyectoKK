@@ -60,10 +60,12 @@
             </p>
         </div>
 
+        {# Enlaces normales: con JS (main.js) cambian solo esta sección sin recargar #}
         <div class="tu-ventanas" role="group" aria-label="Periodo de la comparación">
             {% for valor, texto in tu.opciones %}
                 <a
                     href="?ventana={{ valor }}#tu"
+                    data-actualizar-seccion="tu"
                     class="btn btn-sm {% if valor == tu.ventana %}btn-primary{% else %}btn-ghost{% endif %}"
                     {% if valor == tu.ventana %}aria-current="true"{% endif %}
                 >

@@ -591,11 +591,12 @@
             </div>
         </div>
 
-        {# Enlaces normales (sin JS): recargan la página y vuelven a esta sección #}
+        {# Enlaces normales: con JS (main.js) cambian solo esta sección sin recargar #}
         <div class="evolucion-selector" role="group" aria-label="Agrupar la evolución por">
             {% for valor, texto in evolucion.opciones %}
                 <a
                     href="?evolucion={{ valor }}#evolucion"
+                    data-actualizar-seccion="evolucion"
                     class="btn btn-sm {% if valor == evolucion.periodo %}btn-primary{% else %}btn-ghost{% endif %}"
                     {% if valor == evolucion.periodo %}aria-current="true"{% endif %}
                 >

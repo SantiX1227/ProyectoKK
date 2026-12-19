@@ -1830,6 +1830,13 @@ html:has(.modal-aviso:modal) {
   border: 0;
 }
 
+/* Sección que se está actualizando sin recargar (main.js, data-actualizar-seccion) */
+[aria-busy="true"] {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
 @keyframes aparecer {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }

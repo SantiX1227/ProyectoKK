@@ -844,12 +844,36 @@ class SeccionTuPaginaTests(ComparacionTestCase):
 
         self.crear()
 
-        marcada = r'href="\?ventana={}#tu"\s+class="btn btn-sm btn-primary"\s+aria-current="true"'
+        marcada = (
+            r'href="\?ventana={}#tu"\s+data-actualizar-seccion="tu"\s+'
+            r'class="btn btn-sm btn-primary"\s+aria-current="true"'
+        )
 
         self.assertRegex(self.ver().content.decode(), marcada.format('30'))
         self.assertRegex(self.ver(ventana='90').content.decode(), marcada.format('90'))
         self.assertRegex(self.ver(ventana='todo').content.decode(), marcada.format('todo'))
         self.assertRegex(self.ver(ventana='mal').content.decode(), marcada.format('30'))
+
+    def test_el_selector_cambia_la_seccion_sin_recargar(self):
+
+        # main.js usa data-actualizar-seccion para cambiar solo #tu
+        self.crear()
+
+        html = self.ver().content.decode()
+
+        for ventana in ('30', '90', 'todo'):
+
+            with self.subTest(ventana=ventana):
+
+                self.assertRegex(
+                    html,
+                    rf'href="\?ventana={ventana}#tu"\s+'
+                    r'data-actualizar-seccion="tu"'
+                )
+
+    def test_sin_cagadas_el_selector_tambien_cambia_la_seccion(self):
+
+        self.assertContains(self.ver(), 'data-actualizar-seccion="tu"', count=3)
 
     def test_la_ventana_cambia_lo_que_se_cuenta(self):
 

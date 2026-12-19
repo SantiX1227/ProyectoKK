@@ -138,3 +138,88 @@ document.addEventListener('DOMContentLoaded', () => {
         .forEach(prepararCampoContrasena);
 
 });
+
+
+/* Selectores que cambian una sección sin recargar la página
+   (Evolución de la analítica, periodo de la página Salud).
+   Son enlaces normales con data-actualizar-seccion="<id de la sección>":
+   sin JS recargan la página como siempre. Con JS se pide la misma URL,
+   se cambia solo esa sección y se actualiza la dirección, así no se
+   repite la animación de entrada de la página ni se mueve el scroll.
+   Si algo falla, se navega a la URL normal. */
+document.addEventListener('click', async (evento) => {
+
+    const enlace = evento.target.closest('a[data-actualizar-seccion]');
+
+    // Ctrl/Cmd + clic o clic central: abrir en otra pestaña como siempre
+    if (
+        !enlace ||
+        evento.defaultPrevented ||
+        evento.button !== 0 ||
+        evento.metaKey ||
+        evento.ctrlKey ||
+        evento.shiftKey ||
+        evento.altKey
+    ) {
+        return;
+    }
+
+    const id = enlace.dataset.actualizarSeccion;
+    const seccion = document.getElementById(id);
+
+    if (!seccion) {
+        return;
+    }
+
+    evento.preventDefault();
+
+    // Ya está elegido: no hay nada que cambiar
+    if (enlace.getAttribute('aria-current') === 'true') {
+        return;
+    }
+
+    seccion.setAttribute('aria-busy', 'true');
+
+    try {
+
+        const respuesta = await fetch(enlace.href, {
+            credentials: 'same-origin',
+        });
+
+        if (!respuesta.ok || respuesta.redirected) {
+            throw new Error(`Respuesta ${respuesta.status}`);
+        }
+
+        const pagina = new DOMParser().parseFromString(
+            await respuesta.text(),
+            'text/html'
+        );
+
+        const nueva = pagina.getElementById(id);
+
+        if (!nueva) {
+            throw new Error(`La respuesta no trae #${id}`);
+        }
+
+        seccion.replaceWith(nueva);
+
+        // La dirección cambia sin saltar (así recargar o compartir da lo mismo)
+        history.replaceState(history.state, '', enlace.href);
+
+        // El foco sigue en el botón recién elegido (teclado y lectores de pantalla)
+        const elegido = nueva.querySelector(
+            'a[data-actualizar-seccion][aria-current="true"]'
+        );
+
+        if (elegido) {
+            elegido.focus({ preventScroll: true });
+        }
+
+    } catch (error) {
+
+        console.warn('No se pudo actualizar la sección:', error);
+        window.location.href = enlace.href;
+
+    }
+
+});

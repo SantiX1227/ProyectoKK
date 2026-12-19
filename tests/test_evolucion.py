@@ -279,6 +279,25 @@ class EvolucionVistaTests(TestCase):
         self.assertContains(respuesta, 'href="?evolucion=semanas#evolucion"')
         self.assertContains(respuesta, 'Promedio del periodo')
 
+    def test_el_selector_cambia_la_seccion_sin_recargar(self):
+
+        # main.js usa data-actualizar-seccion para cambiar solo #evolucion
+        hoy = datetime.now(BOGOTA)
+
+        crear_cagada(self.usuario, (hoy.year, hoy.month, hoy.day, 0, 5), 7, 4)
+
+        respuesta = self.client.get(reverse('analytics'))
+
+        for periodo in ('semanas', 'meses'):
+
+            with self.subTest(periodo=periodo):
+
+                self.assertRegex(
+                    respuesta.content.decode(),
+                    rf'href="\?evolucion={periodo}#evolucion"\s+'
+                    r'data-actualizar-seccion="evolucion"'
+                )
+
     def test_por_defecto_semanas(self):
 
         crear_cagada(self.usuario, (2026, 1, 5, 8, 0), 7, 4)
