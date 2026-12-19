@@ -1054,6 +1054,106 @@ input[type="color"] {
   margin-top: 1.5rem;
 }
 
+/* Campos de contraseña (main.js): botón del ojo dentro del campo y
+   aviso de Bloq Mayús debajo */
+.campo-contrasena {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+/* Hueco a la derecha para el ojo. !important porque las reglas de campos
+   de arriba usan selectores muy largos (input:not(...):not(...)…) */
+.campo-contrasena > input {
+  padding-right: 3.1rem !important;
+}
+
+/* Edge trae su propio ojo: se oculta para no tener dos */
+.campo-contrasena > input::-ms-reveal,
+.campo-contrasena > input::-ms-clear {
+  display: none;
+}
+
+.ver-contrasena {
+  position: absolute;
+  top: 50%;
+  right: 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--transition), background-color var(--transition);
+}
+
+.ver-contrasena svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Ojo abierto = «mostrar»; tachado cuando ya se ve la contraseña */
+.ver-contrasena .icono-ojo-tachado,
+.ver-contrasena[aria-pressed="true"] .icono-ojo {
+  display: none;
+}
+
+.ver-contrasena[aria-pressed="true"] .icono-ojo-tachado {
+  display: block;
+}
+
+.ver-contrasena[aria-pressed="true"] {
+  color: var(--primary);
+}
+
+.ver-contrasena:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+@media (hover: hover) {
+  .ver-contrasena:hover {
+    color: var(--primary);
+    background-color: var(--primary-soft);
+  }
+}
+
+@media (hover: none) {
+  .ver-contrasena:active {
+    background-color: var(--primary-soft);
+  }
+}
+
+.aviso-mayusculas {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  background-color: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.aviso-mayusculas[hidden] {
+  display: none;
+}
+
 
 /* ==========================================================================
    8. Alertas y avisos
