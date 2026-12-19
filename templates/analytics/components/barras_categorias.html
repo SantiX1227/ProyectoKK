@@ -1,0 +1,66 @@
+{% load l10n %}
+{% comment %}
+    Reparto de categorías por periodo: una barra horizontal al 100 % por
+    semana o mes, con las 4 categorías más usadas y «Otras».
+    Al tocar una barra (o con el teclado) se ve el detalle debajo.
+
+    Variables:
+      categorias -> evolucion.categorias (evolucion.py)
+      periodo    -> 'semanas' o 'meses'
+{% endcomment %}
+
+<div class="card evolucion-categorias">
+    <h3 class="card-title mb-1">📂 Categorías</h3>
+    <p class="card-subtitulo">
+        Qué parte de cada {% if periodo == 'semanas' %}semana{% else %}mes{% endif %} fue de cada categoría.
+        <span class="ayuda-raton">Pasa el ratón por una barra para ver las cantidades.</span>
+        <span class="ayuda-tactil">Toca una barra para ver las cantidades.</span>
+    </p>
+
+    <ul class="evolucion-leyenda">
+        {% for item in categorias.leyenda %}
+            <li>
+                <span class="evolucion-muestra evolucion-color-{{ item.indice }}" aria-hidden="true"></span>
+                {{ item.nombre }}
+            </li>
+        {% endfor %}
+    </ul>
+
+    <ol class="evolucion-barras">
+        {% for barra in categorias.barras %}
+            <li
+                class="evolucion-barra-fila{% if barra.es_actual %} es-actual{% endif %}{% if not barra.total %} sin-datos{% endif %}"
+                tabindex="0"
+                aria-label="{% if periodo == 'semanas' %}Semana del {{ barra.inicio|date:'j \d\e F' }}{% else %}{{ barra.inicio|date:'F Y'|capfirst }}{% endif %}: {% for segmento in barra.segmentos %}{{ segmento.nombre }} {{ segmento.cantidad }}{% if not forloop.last %}, {% endif %}{% empty %}sin cagadas{% endfor %}"
+            >
+                <span class="evolucion-barra-etiqueta" aria-hidden="true">
+                    {% if periodo == 'semanas' %}{{ barra.inicio|date:'j/n' }}{% else %}{{ barra.inicio|date:'b'|capfirst }}{% endif %}
+                </span>
+
+                <span class="evolucion-barra" aria-hidden="true">
+                    {% for segmento in barra.segmentos %}
+                        <span
+                            class="evolucion-segmento evolucion-color-{{ segmento.indice }}"
+                            style="--valor: {{ segmento.porcentaje|unlocalize }};"
+                        >
+                            {% if segmento.mostrar_texto %}{{ segmento.porcentaje|floatformat:0 }} %{% endif %}
+                        </span>
+                    {% endfor %}
+                </span>
+
+                <span class="evolucion-barra-total" aria-hidden="true">{{ barra.total }}</span>
+
+                {% if barra.total %}
+                    <span class="evolucion-barra-detalle" aria-hidden="true">
+                        {% for segmento in barra.segmentos %}
+                            <span>
+                                <span class="evolucion-muestra evolucion-color-{{ segmento.indice }}"></span>
+                                {{ segmento.nombre }}: {{ segmento.cantidad }}
+                            </span>
+                        {% endfor %}
+                    </span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</div>

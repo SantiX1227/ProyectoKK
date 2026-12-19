@@ -26,6 +26,7 @@
         <a href="#anio">📅 Año</a>
         <a href="#racha">🔥 Racha</a>
         <a href="#tiempo">🕐 Tiempo</a>
+        <a href="#evolucion">📈 Evolución</a>
         <a href="#categorias">📂 Categorías</a>
         <a href="#lugares">📍 Lugares</a>
         <a href="#comparar">🆚 Comparar</a>
@@ -570,6 +571,57 @@
                 {% endfor %}
             </div>
         </div>
+
+    </section>
+
+    {# ===================== EVOLUCIÓN ===================== #}
+    <section id="evolucion" class="analitica-seccion">
+
+        <div class="seccion-cabecera">
+            <span class="seccion-icono">📈</span>
+            <div>
+                <h2>Evolución</h2>
+                <p>
+                    Cómo cambian tu duración y tu nota
+                    {% if evolucion.periodo == 'semanas' %}en las últimas 12 semanas{% else %}en los últimos 12 meses{% endif %}.
+                </p>
+            </div>
+        </div>
+
+        {# Enlaces normales (sin JS): recargan la página y vuelven a esta sección #}
+        <div class="evolucion-selector" role="group" aria-label="Agrupar la evolución por">
+            {% for valor, texto in evolucion.opciones %}
+                <a
+                    href="?evolucion={{ valor }}#evolucion"
+                    class="btn btn-sm {% if valor == evolucion.periodo %}btn-primary{% else %}btn-ghost{% endif %}"
+                    {% if valor == evolucion.periodo %}aria-current="true"{% endif %}
+                >
+                    {{ texto }}
+                </a>
+            {% endfor %}
+        </div>
+
+        {% if evolucion.total %}
+            <p class="card-subtitulo">
+                {{ evolucion.total }} cagada{{ evolucion.total|pluralize }} en este periodo.
+                <span class="ayuda-raton">Pasa el ratón por un punto para ver el valor exacto.</span>
+                <span class="ayuda-tactil">Toca un punto para ver el valor exacto.</span>
+            </p>
+
+            <div class="grid grid-2">
+                {% include 'analytics/components/linea_evolucion.html' with grafica=evolucion.duracion periodo=evolucion.periodo tipo='duracion' titulo='⏱️ Duración promedio' %}
+                {% include 'analytics/components/linea_evolucion.html' with grafica=evolucion.calificacion periodo=evolucion.periodo tipo='nota' titulo='⭐ Calificación promedio' %}
+            </div>
+
+            {% include 'analytics/components/barras_categorias.html' with categorias=evolucion.categorias periodo=evolucion.periodo %}
+        {% else %}
+            <div class="card">
+                <p class="text-muted">
+                    No hay cagadas
+                    {% if evolucion.periodo == 'semanas' %}en las últimas 12 semanas{% else %}en los últimos 12 meses{% endif %}.
+                </p>
+            </div>
+        {% endif %}
 
     </section>
 

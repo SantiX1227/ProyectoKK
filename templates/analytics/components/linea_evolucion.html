@@ -1,0 +1,81 @@
+{% load l10n formato %}
+{% comment %}
+    Gráfica de línea de la evolución (reutiliza los estilos .linea-meses de «Tu año»).
+    Los periodos sin cagadas no tienen punto y la línea se corta ahí.
+
+    Variables:
+      grafica -> evolucion.duracion o evolucion.calificacion (evolucion.py)
+      periodo -> 'semanas' o 'meses'
+      tipo    -> 'duracion' o 'nota' (cómo se escribe el valor)
+      titulo  -> título de la tarjeta
+{% endcomment %}
+
+<div class="card">
+    <h3 class="card-title mb-2">{{ titulo }}</h3>
+
+    <div class="linea-meses evolucion-{{ periodo }}">
+
+        <svg
+            class="linea-meses-svg"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+        >
+            {% for tramo in grafica.tramos %}
+                <polygon class="linea-meses-area" points="{{ tramo.area }}" />
+            {% endfor %}
+
+            {% if grafica.y_promedio is not None %}
+                <line
+                    class="linea-meses-promedio"
+                    x1="0"
+                    x2="100"
+                    y1="{{ grafica.y_promedio|unlocalize }}"
+                    y2="{{ grafica.y_promedio|unlocalize }}"
+                    vector-effect="non-scaling-stroke"
+                />
+            {% endif %}
+
+            {% for tramo in grafica.tramos %}
+                <polyline
+                    class="linea-meses-trazo"
+                    points="{{ tramo.linea }}"
+                    vector-effect="non-scaling-stroke"
+                />
+            {% endfor %}
+        </svg>
+
+        <ol class="linea-meses-puntos">
+            {% for punto in grafica.puntos %}
+                <li
+                    class="linea-mes{% if punto.es_actual %} es-actual{% endif %}{% if punto.valor is None %} sin-datos{% endif %}"
+                    tabindex="0"
+                    aria-label="{% if periodo == 'semanas' %}Semana del {{ punto.inicio|date:'j \d\e F' }}{% else %}{{ punto.inicio|date:'F Y'|capfirst }}{% endif %}: {% if punto.valor is None %}sin cagadas{% elif tipo == 'duracion' %}{{ punto.valor|duracion }}{% else %}{{ punto.valor|floatformat:1 }} de 5{% endif %}"
+                    style="--y: {% if punto.y is None %}100{% else %}{{ punto.y|unlocalize }}{% endif %};"
+                >
+                    <span class="linea-mes-plano">
+                        {% if punto.valor is not None %}
+                            <span class="linea-mes-punto" aria-hidden="true"></span>
+                        {% endif %}
+
+                        <span class="linea-mes-burbuja" aria-hidden="true">
+                            <b>{% if periodo == 'semanas' %}Semana del {{ punto.inicio|date:'j b' }}{% else %}{{ punto.inicio|date:'F Y'|capfirst }}{% endif %}</b>
+                            {% if punto.valor is None %}Sin cagadas{% elif tipo == 'duracion' %}{{ punto.valor|duracion }}{% else %}{{ punto.valor|floatformat:1 }} / 5{% endif %}
+                        </span>
+                    </span>
+
+                    <span class="linea-mes-etiqueta">{% if periodo == 'semanas' %}{{ punto.inicio|date:'j/n' }}{% else %}{{ punto.inicio|date:'b'|capfirst }}{% endif %}</span>
+                </li>
+            {% endfor %}
+        </ol>
+
+    </div>
+
+    {% if grafica.promedio is not None %}
+        <p class="linea-meses-leyenda">
+            <span class="linea-meses-leyenda-trazo" aria-hidden="true"></span>
+            Promedio del periodo:
+            {% if tipo == 'duracion' %}{{ grafica.promedio|duracion }}{% else %}{{ grafica.promedio|floatformat:1 }} / 5{% endif %}
+        </p>
+    {% endif %}
+</div>

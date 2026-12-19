@@ -9,6 +9,7 @@ from apps.cagadas.rachas import (
 )
 
 from . import services
+from .evolucion import evolucion
 
 
 Usuario = get_user_model()
@@ -50,6 +51,10 @@ def analytics(request):
 
         # Fases B, C y D
         **temporal,
+        'evolucion': evolucion(
+            cagadas,
+            request.GET.get('evolucion')
+        ),
         **categorias,
         **espacial,
 

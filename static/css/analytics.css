@@ -14,6 +14,7 @@
    10. Formulario de comparación
    11. Racha diaria
    12. Tu año
+   13. Evolución
 
    Los gráficos son solo CSS: cada barra recibe su tamaño con
    style="--valor: 0–100" (porcentaje calculado en la plantilla con widthratio).
@@ -1368,3 +1369,177 @@
     font-size: 0.62rem;
   }
 }
+
+
+/* ==========================================================================
+   13. Evolución
+   --------------------------------------------------------------------------
+   Datos de analytics/evolucion.py. Las gráficas reutilizan los estilos
+   .linea-meses de la sección 12; aquí solo va lo propio.
+   ========================================================================== */
+
+/* Selector Semanas / Meses (enlaces normales) */
+.evolucion-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+/* Periodo sin cagadas: sin punto y con la etiqueta apagada */
+.linea-mes.sin-datos .linea-mes-etiqueta {
+  opacity: 0.5;
+}
+
+/* En el celular, 12 fechas no caben: se ve una de cada dos (siempre la actual) */
+@media (max-width: 600px) {
+  .evolucion-semanas .linea-mes:nth-last-child(even) .linea-mes-etiqueta {
+    visibility: hidden;
+  }
+}
+
+/* --- Categorías: una barra al 100 % por periodo --------------------------- */
+
+.evolucion-categorias {
+  margin-top: 1.5rem;
+}
+
+/* Colores fijos por puesto: 1-4 las más usadas, 5 «Otras» */
+.evolucion-color-1 { --color-segmento: var(--primary); --texto-segmento: #ffffff; }
+.evolucion-color-2 { --color-segmento: var(--accent); --texto-segmento: #ffffff; }
+.evolucion-color-3 { --color-segmento: #e0a82e; --texto-segmento: var(--text-main); }
+.evolucion-color-4 { --color-segmento: #6b5b95; --texto-segmento: #ffffff; }
+.evolucion-color-5 { --color-segmento: var(--border-strong); --texto-segmento: var(--text-main); }
+
+.evolucion-muestra {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background-color: var(--color-segmento);
+  flex-shrink: 0;
+}
+
+.evolucion-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0.75rem 0 1rem;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.evolucion-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.evolucion-barras {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  list-style: none;
+}
+
+.evolucion-barra-fila {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 1.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--transition);
+}
+
+.evolucion-barra-etiqueta,
+.evolucion-barra-total {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.evolucion-barra-total {
+  text-align: right;
+}
+
+.evolucion-barra-fila.es-actual .evolucion-barra-etiqueta {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.evolucion-barra {
+  display: flex;
+  height: 1.35rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-alt);
+}
+
+.evolucion-segmento {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--valor) * 1%);
+  background-color: var(--color-segmento);
+  color: var(--texto-segmento);
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Separación fina entre segmentos */
+.evolucion-segmento + .evolucion-segmento {
+  border-left: 2px solid var(--surface);
+}
+
+.evolucion-barra-fila.sin-datos .evolucion-barra-etiqueta,
+.evolucion-barra-fila.sin-datos .evolucion-barra-total {
+  opacity: 0.5;
+}
+
+/* Detalle con las cantidades: aparece al tocar la barra (o con el teclado) */
+.evolucion-barra-detalle {
+  grid-column: 2 / -1;
+  display: none;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.evolucion-barra-detalle > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.evolucion-barra-fila:focus,
+.evolucion-barra-fila:focus-within {
+  background-color: var(--surface-alt);
+}
+
+.evolucion-barra-fila:focus .evolucion-barra-detalle {
+  display: flex;
+}
+
+.evolucion-barra-fila:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--primary-ring);
+}
+
+@media (hover: hover) {
+  .evolucion-barra-fila:hover {
+    background-color: var(--surface-alt);
+  }
+
+  .evolucion-barra-fila:hover .evolucion-barra-detalle {
+    display: flex;
+  }
+}
+
