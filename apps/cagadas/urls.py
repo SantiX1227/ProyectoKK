@@ -8,4 +8,7 @@ urlpatterns = [
     path('editar/<int:id>/', views.editar_cagada, name='editar_cagada'),
     path('eliminar/<int:id>/', views.eliminar_cagada, name='eliminar_cagada'),
     path('favorita/<int:id>/', views.marcar_favorita, name='marcar_favorita'),
+    path('cronometro/iniciar/', views.cronometro_iniciar, name='cronometro_iniciar'),
+    path('cronometro/terminar/', views.cronometro_terminar, name='cronometro_terminar'),
+    path('cronometro/reiniciar/', views.cronometro_reiniciar, name='cronometro_reiniciar'),
 ]

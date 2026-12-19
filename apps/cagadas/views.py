@@ -11,7 +11,7 @@ from .colores import familia_color
 from .forms import CagadaForm, EditarCagadaForm, HistorialFiltroForm
 from .models import Cagada
 from .rachas import resumen_racha
-
+from . import cronometro
 
 @login_required
 def registrar_cagada(request):
@@ -96,6 +96,96 @@ def registrar_cagada(request):
             'form': form
         }
     )
+
+# =========================================================
+# CRONÓMETRO: el servidor apunta las horas (cronometro.py)
+# =========================================================
+
+def _respuesta_cronometro(request, estado):
+    """
+    Con JavaScript (cagadas.js): JSON con el estado.
+    Sin JavaScript: el botón envía todo el formulario; se guarda como
+    borrador (igual que «Añadir nueva ubicación») y se vuelve al registro.
+    """
+
+    if 'application/json' in request.headers.get('Accept', ''):
+        return JsonResponse({
+            'ok': True,
+            **cronometro.a_json(estado),
+        })
+
+    borrador = request.POST.dict()
+
+    borrador.pop(
+        'csrfmiddlewaretoken',
+        None
+    )
+
+    if borrador:
+        request.session['cagada_borrador'] = borrador
+
+    return redirect('registrar_cagada')
+
+
+@login_required
+@require_POST
+def cronometro_iniciar(request):
+
+    estado = cronometro.iniciar(
+        request.session
+    )
+
+    return _respuesta_cronometro(
+        request,
+        estado
+    )
+
+
+@login_required
+@require_POST
+def cronometro_terminar(request):
+
+    estado = cronometro.terminar(
+        request.session
+    )
+
+    if estado is None:
+
+        if 'application/json' in request.headers.get('Accept', ''):
+            return JsonResponse(
+                {
+                    'ok': False,
+                    'error': 'Primero inicia la cagada.',
+                },
+                status=400
+            )
+
+        messages.warning(
+            request,
+            'Primero inicia la cagada.'
+        )
+
+        return redirect('registrar_cagada')
+
+    return _respuesta_cronometro(
+        request,
+        estado
+    )
+
+
+@login_required
+@require_POST
+def cronometro_reiniciar(request):
+
+    cronometro.reiniciar(
+        request.session
+    )
+
+    return _respuesta_cronometro(
+        request,
+        cronometro.leer(request.session)
+    )
+
 
 # Órdenes del historial: valor de ?orden= → (texto del selector, orden de la consulta).
 # El segundo criterio desempata con la más reciente.
