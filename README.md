@@ -34,6 +34,9 @@ frameworks de frontend) y pensada **primero para el móvil**.
 - Datos de cada registro: **ubicación**, **calificación** (0–5, con decimales),
   **categoría** (10 tipos), **color**, **observaciones** y si es **pública o privada**.
 - **Historial**, detalle, edición y eliminación de tus registros.
+- En el historial puedes **ordenar** (más recientes, más antiguas, más largas o mejor nota),
+  **filtrar** por texto (observaciones o lugar), categoría, **familia de color** (marrón,
+  verde, amarillo…), visibilidad y marcar tus cagadas **favoritas** ⭐ para verlas aparte.
 - Validaciones en el servidor: sin horas futuras, duración máxima de 2 horas y registro
   como mucho 1 hora después de terminar.
 
@@ -75,11 +78,16 @@ frameworks de frontend) y pensada **primero para el móvil**.
   con el mes récord y una **gráfica de puntos y línea mes a mes** para ver la tendencia.
 
 ### 📊 Analítica
+- **💡 Lo que dicen tus datos**: hasta 4 frases automáticas con lo más llamativo, por
+  ejemplo «Los lunes registras un 40 % más que el promedio del resto de días» o «En las
+  últimas 4 semanas tardas un 20 % menos que antes». Solo salen con datos suficientes
+  (5 cagadas o más) y diferencias claras. La más destacada aparece también en el inicio.
 - **Indicadores** generales: total, tiempo total, duración y calificación promedio.
 - **Temporal**: por día de la semana y por hora del día.
+- **📈 Evolución** en las últimas 12 semanas o 12 meses: duración y calificación promedio
+  en líneas, y el reparto de categorías de cada periodo en barras.
 - **Por categoría** y **por ubicación**.
-- Gráficos hechos con CSS (y un SVG sencillo para la línea mes a mes), sin librerías y
-  adaptados a pantallas táctiles.
+- Gráficos hechos con CSS y SVG sencillos, sin librerías y adaptados a pantallas táctiles.
 
 ### 🥊 Comparación entre usuarios
 - Duelo cara a cara con otro usuario, **solo con cagadas públicas** de ambos.
@@ -264,7 +272,8 @@ apps/
                         cálculo de rachas (rachas.py) y resumen del año (anual.py)
   ubicaciones/          Lugares (CRUD), mapa y cálculos geográficos (geografia.py)
   feed/                 Feed público y reacciones
-  analytics/            Analítica personal y comparación entre usuarios
+  analytics/            Analítica personal y comparación entre usuarios: cálculos en
+                        services.py, evolución (evolucion.py) e insights (insights.py)
   core/                 Página de inicio y filtros de plantilla (|duracion, |distancia)
 templates/              Plantillas HTML (una carpeta por app; base.html e includes/)
 static/
@@ -293,17 +302,22 @@ requirements.txt
 
 ## Estado del proyecto
 
-En desarrollo. Ya funcionan el registro, las ubicaciones, el historial, el feed, la
-analítica, el mapa, la racha diaria, el resumen del año y la comparación, con el diseño
-final adaptado al móvil y una batería de tests automáticos.
+En desarrollo. Ya funcionan el registro, las ubicaciones, el historial (con orden, filtros
+y favoritas), el feed, la analítica (con evolución e insights automáticos), el mapa, la
+racha diaria, el resumen del año y la comparación, con el diseño final adaptado al móvil y
+226 tests automáticos.
 
-Próximos pasos:
+Próximos pasos, en este orden:
 
-- [ ] Revisión funcional y de seguridad antes de publicar (servir las librerías del mapa
-      desde el propio proyecto, HTTPS, configuración de producción).
-- [ ] Orden y filtros en el historial.
-- [ ] Comparación con valores de referencia de una persona promedio.
-- [ ] Mensajes automáticos con conclusiones en la analítica.
+1. [ ] Comparación con valores de referencia de una persona promedio.
+2. [ ] Que el servidor guarde las horas del cronómetro (sin depender del reloj del móvil).
+3. [ ] **Publicar la app** (antes del 21 de diciembre de 2026): servir las librerías del
+       mapa desde el propio proyecto, HTTPS, correo real para recuperar la contraseña,
+       archivos estáticos y el resto de la configuración de producción.
+
+Para una actualización después de publicar:
+
+- [ ] Vincular comidas a cada cagada para ver qué te puede estar cayendo mal.
 
 ---
 

@@ -281,6 +281,38 @@ class RegistroCamposTests(RegistroTestCase):
         self.assertRechazada(respuesta)
         self.assertIn('color', respuesta.context['form'].errors)
 
+    def test_consistencia_se_guarda(self):
+
+        self.registrar(consistencia=str(Cagada.NORMAL))
+
+        self.assertEqual(Cagada.objects.get().consistencia, Cagada.NORMAL)
+
+    def test_consistencia_es_opcional(self):
+
+        self.registrar()
+
+        self.assertIsNone(Cagada.objects.get().consistencia)
+
+    def test_consistencia_no_valida(self):
+
+        for valor in ('0', '5', 'abc'):
+
+            with self.subTest(valor=valor):
+
+                respuesta = self.registrar(consistencia=valor)
+
+                self.assertRechazada(respuesta)
+                self.assertIn('consistencia', respuesta.context['form'].errors)
+
+    def test_el_formulario_muestra_las_opciones_de_consistencia(self):
+
+        respuesta = self.client.get(reverse('registrar_cagada'))
+
+        for _, nombre in Cagada.CONSISTENCIAS:
+            self.assertContains(respuesta, nombre)
+
+        self.assertContains(respuesta, 'No me fijé')
+
     def test_no_se_puede_usar_una_ubicacion_ajena(self):
 
         ajena = crear_ubicacion(self.otra, 'Baño de otra')
@@ -339,6 +371,26 @@ class EditarCagadaTests(RegistroTestCase):
         self.assertEqual(self.cagada.observaciones, 'Editada')
         self.assertEqual(self.cagada.categorizacion, 3)
         self.assertEqual(self.cagada.hora_inicio_cagada, inicio_original)
+
+    def test_al_editar_se_puede_poner_y_quitar_la_consistencia(self):
+
+        self.editar(consistencia=str(Cagada.DURA))
+        self.cagada.refresh_from_db()
+        self.assertEqual(self.cagada.consistencia, Cagada.DURA)
+
+        self.editar(consistencia='')
+        self.cagada.refresh_from_db()
+        self.assertIsNone(self.cagada.consistencia)
+
+    def test_el_detalle_muestra_la_consistencia(self):
+
+        detalle = reverse('detalle_cagada', args=[self.cagada.id])
+
+        self.assertContains(self.client.get(detalle), 'Sin indicar')
+
+        self.editar(consistencia=str(Cagada.BLANDA))
+
+        self.assertContains(self.client.get(detalle), 'Blanda')
 
     def test_al_editar_tampoco_vale_una_ubicacion_ajena(self):
 

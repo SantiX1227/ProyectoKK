@@ -64,6 +64,29 @@ class Cagada(models.Model):
         default=1
     )
 
+    # Consistencia: pregunta sencilla en lugar de los 7 tipos de la escala
+    # de Bristol. Cada opción equivale a un grupo de Bristol:
+    # dura = tipos 1-2 (estreñimiento), normal = 3-4 (lo ideal),
+    # blanda = 5 y líquida = 6-7 (diarrea).
+    # Opcional: las cagadas anteriores al campo no la tienen.
+    DURA = 1
+    NORMAL = 2
+    BLANDA = 3
+    LIQUIDA = 4
+
+    CONSISTENCIAS = [
+        (DURA, '🪨 Dura'),
+        (NORMAL, '✅ Normal'),
+        (BLANDA, '🫠 Blanda'),
+        (LIQUIDA, '💧 Líquida'),
+    ]
+
+    consistencia = models.PositiveSmallIntegerField(
+        choices=CONSISTENCIAS,
+        null=True,
+        blank=True
+    )
+
     color = models.CharField(
         max_length=7,
         validators=[

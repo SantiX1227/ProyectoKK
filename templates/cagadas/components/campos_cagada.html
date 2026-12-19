@@ -56,6 +56,29 @@
     </div>
 </div>
 
+<fieldset class="form-group consistencia-campo">
+    <legend class="form-label">{{ form.consistencia.label }}</legend>
+
+    <div class="consistencia-opciones">
+        {% for opcion in form.consistencia %}
+            <label
+                class="consistencia-opcion"
+                for="{{ opcion.id_for_label }}"
+            >
+                {{ opcion.tag }}
+                <span>{{ opcion.choice_label }}</span>
+            </label>
+        {% endfor %}
+    </div>
+
+    {{ form.consistencia.errors }}
+
+    <span class="form-help">
+        Opcional. Dura: bolitas o trozos duros · Normal: con forma y suave ·
+        Blanda: trozos blandos · Líquida: pastosa o aguada.
+    </span>
+</fieldset>
+
 <div class="form-row">
     <div class="form-group">
         <label for="{{ form.color.id_for_label }}">

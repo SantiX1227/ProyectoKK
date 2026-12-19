@@ -17,6 +17,9 @@ TOLERANCIA_RELOJ = timedelta(minutes=2)
 # Tiempo máximo entre terminar la cagada y registrarla
 ANTIGUEDAD_MAXIMA = timedelta(hours=1)
 
+# La consistencia es opcional: la opción vacía va al final y dice qué significa
+OPCIONES_CONSISTENCIA = Cagada.CONSISTENCIAS + [('', '🤷 No me fijé')]
+
 
 class CagadaForm(forms.ModelForm):
 
@@ -29,6 +32,7 @@ class CagadaForm(forms.ModelForm):
             'hora_final_cagada',
             'calificacion',
             'categorizacion',
+            'consistencia',
             'color',
             'observaciones',
             'visible_para_otros',
@@ -40,6 +44,7 @@ class CagadaForm(forms.ModelForm):
             'hora_final_cagada': 'Hora final',
             'calificacion': 'Calificación',
             'categorizacion': 'Categorización',
+            'consistencia': '¿Cómo salió?',
             'color': 'Color',
             'observaciones': 'Observaciones',
             'visible_para_otros': 'Visible para otros usuarios',
@@ -64,6 +69,8 @@ class CagadaForm(forms.ModelForm):
                 }
             ),
             
+            'consistencia': forms.RadioSelect(),
+
             'observaciones': forms.Textarea(
                 attrs={
                     'rows': 4
@@ -76,6 +83,8 @@ class CagadaForm(forms.ModelForm):
         usuario = kwargs.pop('usuario', None)
 
         super().__init__(*args, **kwargs)
+
+        self.fields['consistencia'].choices = OPCIONES_CONSISTENCIA
 
         if usuario is not None:
 
@@ -142,6 +151,7 @@ class EditarCagadaForm(forms.ModelForm):
             'ubicacion',
             'calificacion',
             'categorizacion',
+            'consistencia',
             'color',
             'observaciones',
             'visible_para_otros',
@@ -151,6 +161,7 @@ class EditarCagadaForm(forms.ModelForm):
             'ubicacion': 'Ubicación',
             'calificacion': 'Calificación',
             'categorizacion': 'Categorización',
+            'consistencia': '¿Cómo salió?',
             'color': 'Color',
             'observaciones': 'Observaciones',
             'visible_para_otros': (
@@ -164,6 +175,8 @@ class EditarCagadaForm(forms.ModelForm):
                     'type': 'color'
                 }
             ),
+
+            'consistencia': forms.RadioSelect(),
 
             'observaciones': forms.Textarea(
                 attrs={
@@ -183,6 +196,8 @@ class EditarCagadaForm(forms.ModelForm):
             *args,
             **kwargs
         )
+
+        self.fields['consistencia'].choices = OPCIONES_CONSISTENCIA
 
         if usuario is not None:
 
