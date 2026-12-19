@@ -5,15 +5,34 @@ Se ejecutan con:
     python manage.py test tests.test_salud    (solo estos)
     python manage.py test                      (todos)
 
-Paso 2: la página existe, pide sesión, sale en la barra y muestra las
-referencias de «Lo normal» con los números de referencias.py.
+- La página existe, pide sesión, sale en la barra y muestra las
+  referencias de «Lo normal» con los números de referencias.py.
+- comparar_con_referencia() (salud.py): ventanas, hora de Bogotá, cada
+  métrica con sus estados y límites, mínimos de datos y una sola consulta.
 """
 
 import re
+from datetime import date, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from apps.cagadas.models import Cagada
+from apps.salud.salud import (
+    ALERTAS_REPETIDAS,
+    ATENCION,
+    BIEN,
+    FUERA,
+    INFO,
+    MINIMO_CAGADAS,
+    MINIMO_DIAS,
+    SIN_DATOS,
+    VENTANA_POR_DEFECTO,
+    comparar_con_referencia,
+    ventana_valida,
+)
 
 from apps.salud.referencias import (
     DIAS_SIN_CAGAR_MAXIMO,
@@ -128,3 +147,523 @@ class PaginaSaludTests(TestCase):
                     respuesta,
                     f'<a href="{url}" target="_blank" rel="noopener noreferrer">'
                 )
+
+
+# =========================================================
+# comparar_con_referencia() (salud.py)
+# =========================================================
+
+HOY = date(2026, 12, 15)
+
+MARRON = '#6f3d14'
+VERDE = '#556b2f'
+ROJO = '#c0392b'
+NEGRO = '#1e1a17'
+
+# Consultas como mucho: todo sale de una sola
+MAXIMO_CONSULTAS = 1
+
+
+class ComparacionTestCase(TestCase):
+
+    def setUp(self):
+
+        self.usuaria = crear_usuario('ana')
+
+    def crear(
+        self,
+        hace=0,
+        hora=8,
+        minutos=5,
+        consistencia=None,
+        color=MARRON,
+        usuario=None,
+    ):
+        """Cagada `hace` días antes de HOY, a la `hora` de Bogotá."""
+
+        dia = HOY - timedelta(days=hace)
+
+        inicio = timezone.make_aware(
+            datetime(dia.year, dia.month, dia.day, hora, 0)
+        )
+
+        return Cagada.objects.create(
+            usuario=usuario or self.usuaria,
+            hora_inicio_cagada=inicio,
+            hora_final_cagada=inicio + timedelta(minutes=minutos),
+            calificacion=3,
+            color=color,
+            consistencia=consistencia,
+        )
+
+    def comparar(self, ventana=VENTANA_POR_DEFECTO):
+
+        return comparar_con_referencia(
+            Cagada.objects.filter(usuario=self.usuaria),
+            ventana,
+            hoy=HOY
+        )
+
+    def metrica(self, clave, ventana=VENTANA_POR_DEFECTO):
+
+        return self.comparar(ventana)['metricas'][clave]
+
+
+class VentanaTests(ComparacionTestCase):
+
+    def test_ventana_desconocida_da_la_por_defecto(self):
+
+        self.assertEqual(ventana_valida('30'), '30')
+        self.assertEqual(ventana_valida('todo'), 'todo')
+        self.assertEqual(ventana_valida('7'), VENTANA_POR_DEFECTO)
+        self.assertEqual(ventana_valida(None), VENTANA_POR_DEFECTO)
+
+    def test_sin_cagadas(self):
+
+        resultado = self.comparar()
+
+        self.assertEqual(resultado['total'], 0)
+        self.assertEqual(resultado['dias'], 0)
+        self.assertIsNone(resultado['metricas'])
+
+    def test_una_sola_consulta(self):
+
+        for hace in range(10):
+            self.crear(hace=hace, consistencia=Cagada.NORMAL)
+
+        with self.assertNumQueries(MAXIMO_CONSULTAS):
+            self.comparar()
+
+    def test_30_dias_deja_fuera_lo_anterior(self):
+
+        self.crear(hace=29)
+        self.crear(hace=30)
+
+        resultado = self.comparar('30')
+
+        self.assertEqual(resultado['desde'], HOY - timedelta(days=29))
+        self.assertEqual(resultado['dias'], 30)
+        self.assertEqual(resultado['total'], 1)
+
+    def test_90_dias(self):
+
+        self.crear(hace=89)
+        self.crear(hace=90)
+
+        self.assertEqual(self.comparar('90')['total'], 1)
+
+    def test_todo_empieza_en_la_primera(self):
+
+        self.crear(hace=200)
+        self.crear(hace=1)
+
+        resultado = self.comparar('todo')
+
+        self.assertEqual(resultado['desde'], HOY - timedelta(days=200))
+        self.assertEqual(resultado['dias'], 201)
+        self.assertEqual(resultado['total'], 2)
+
+    def test_historial_corto_empieza_en_la_primera(self):
+
+        self.crear(hace=9)
+
+        resultado = self.comparar('30')
+
+        self.assertEqual(resultado['desde'], HOY - timedelta(days=9))
+        self.assertEqual(resultado['dias'], 10)
+
+    def test_cuenta_publicas_y_privadas_pero_no_las_de_otros(self):
+
+        self.crear(hace=1)
+        Cagada.objects.filter(usuario=self.usuaria).update(visible_para_otros=True)
+        self.crear(hace=2)
+        self.crear(hace=3, usuario=crear_usuario('otra'))
+
+        self.assertEqual(self.comparar()['total'], 2)
+
+    def test_las_fechas_son_de_bogota(self):
+
+        # 23:00 en Bogotá ya es el día siguiente en UTC
+        self.crear(hace=30, hora=23)
+
+        resultado = self.comparar('30')
+
+        self.assertEqual(resultado['total'], 0)
+        self.assertEqual(
+            self.comparar('todo')['desde'],
+            HOY - timedelta(days=30)
+        )
+
+    def test_resumen_cuenta_los_estados(self):
+
+        for hace in range(7):
+            self.crear(hace=hace, consistencia=Cagada.NORMAL)
+
+        resumen = self.comparar()['resumen']
+
+        self.assertEqual(sum(resumen.values()), 6)
+        self.assertEqual(resumen[INFO], 1)
+
+
+class FrecuenciaTests(ComparacionTestCase):
+
+    def test_pocos_dias_no_se_califica(self):
+
+        self.crear(hace=MINIMO_DIAS - 2)
+
+        frecuencia = self.metrica('frecuencia')
+
+        self.assertEqual(frecuencia['estado'], SIN_DATOS)
+        self.assertEqual(frecuencia['faltan'], 1)
+        self.assertEqual(frecuencia['unidad'], 'días')
+
+    def test_una_al_dia_esta_bien(self):
+
+        for hace in range(7):
+            self.crear(hace=hace)
+
+        frecuencia = self.metrica('frecuencia')
+
+        self.assertEqual(frecuencia['estado'], BIEN)
+        self.assertEqual(frecuencia['por_semana'], 7.0)
+        self.assertEqual(frecuencia['por_dia'], 1.0)
+
+    def test_menos_de_3_a_la_semana_es_fuera(self):
+
+        self.crear(hace=6)
+        self.crear(hace=0)
+
+        frecuencia = self.metrica('frecuencia')
+
+        self.assertEqual(frecuencia['estado'], FUERA)
+        self.assertTrue(frecuencia['pocas'])
+
+    def test_justo_3_a_la_semana_es_atencion(self):
+
+        for hace in (6, 3, 0):
+            self.crear(hace=hace)
+
+        self.assertEqual(self.metrica('frecuencia')['estado'], ATENCION)
+
+    def test_mas_de_3_al_dia_es_fuera(self):
+
+        for hace in range(7):
+            for hora in (6, 9, 12, 15):
+                self.crear(hace=hace, hora=hora)
+
+        frecuencia = self.metrica('frecuencia')
+
+        self.assertEqual(frecuencia['estado'], FUERA)
+        self.assertTrue(frecuencia['muchas'])
+
+    def test_cerca_de_3_al_dia_es_atencion(self):
+
+        for hace in range(7):
+            for hora in (6, 12, 18):
+                self.crear(hace=hace, hora=hora)
+
+        self.assertEqual(self.metrica('frecuencia')['estado'], ATENCION)
+
+
+class DuracionTests(ComparacionTestCase):
+
+    def test_pocas_cagadas_no_se_califica(self):
+
+        for hace in range(MINIMO_CAGADAS - 1):
+            self.crear(hace=hace)
+
+        duracion = self.metrica('duracion')
+
+        self.assertEqual(duracion['estado'], SIN_DATOS)
+        self.assertEqual(duracion['faltan'], 1)
+        self.assertEqual(duracion['unidad'], 'cagadas')
+
+    def test_cortas_esta_bien(self):
+
+        for hace in range(5):
+            self.crear(hace=hace, minutos=4)
+
+        duracion = self.metrica('duracion')
+
+        self.assertEqual(duracion['estado'], BIEN)
+        self.assertEqual(duracion['promedio'], timedelta(minutes=4))
+        self.assertEqual(duracion['largas'], 0)
+
+    def test_promedio_de_mas_de_10_min_es_fuera(self):
+
+        for hace in range(5):
+            self.crear(hace=hace, minutos=12)
+
+        self.assertEqual(self.metrica('duracion')['estado'], FUERA)
+
+    def test_justo_10_min_no_cuenta_como_larga(self):
+
+        for hace in range(5):
+            self.crear(hace=hace, minutos=10)
+
+        duracion = self.metrica('duracion')
+
+        self.assertEqual(duracion['estado'], BIEN)
+        self.assertEqual(duracion['largas'], 0)
+
+    def test_muchas_largas_con_buen_promedio_es_atencion(self):
+
+        for hace, minutos in enumerate((3, 3, 3, 11, 11)):
+            self.crear(hace=hace, minutos=minutos)
+
+        duracion = self.metrica('duracion')
+
+        self.assertEqual(duracion['estado'], ATENCION)
+        self.assertEqual(duracion['largas'], 2)
+        self.assertEqual(duracion['porcentaje_largas'], 40)
+
+
+class ConsistenciaTests(ComparacionTestCase):
+
+    def crear_varias(self, *valores):
+
+        for hace, valor in enumerate(valores):
+            self.crear(hace=hace, consistencia=valor)
+
+    def test_sin_indicar_no_cuenta(self):
+
+        self.crear_varias(
+            Cagada.NORMAL, Cagada.NORMAL, Cagada.NORMAL, Cagada.NORMAL,
+            None, None,
+        )
+
+        consistencia = self.metrica('consistencia')
+
+        self.assertEqual(consistencia['estado'], SIN_DATOS)
+        self.assertEqual(consistencia['faltan'], 1)
+        self.assertEqual(consistencia['con_dato'], 4)
+        self.assertEqual(consistencia['total'], 6)
+
+    def test_casi_todas_normales_esta_bien(self):
+
+        self.crear_varias(*[Cagada.NORMAL] * 5, None)
+
+        consistencia = self.metrica('consistencia')
+
+        self.assertEqual(consistencia['estado'], BIEN)
+        self.assertEqual(consistencia['porcentaje_normal'], 100)
+        self.assertEqual(consistencia['con_dato'], 5)
+        self.assertEqual(consistencia['total'], 6)
+
+    def test_reparto_en_el_orden_de_las_opciones(self):
+
+        self.crear_varias(
+            Cagada.DURA, Cagada.NORMAL, Cagada.NORMAL, Cagada.NORMAL,
+            Cagada.BLANDA,
+        )
+
+        reparto = self.metrica('consistencia')['reparto']
+
+        self.assertEqual(
+            [item['valor'] for item in reparto],
+            [valor for valor, _ in Cagada.CONSISTENCIAS]
+        )
+        self.assertEqual(
+            [item['porcentaje'] for item in reparto],
+            [20, 60, 20, 0]
+        )
+
+    def test_dura_en_mas_del_25_es_estrenimiento(self):
+
+        self.crear_varias(
+            Cagada.DURA, Cagada.DURA, Cagada.NORMAL, Cagada.NORMAL,
+            Cagada.NORMAL,
+        )
+
+        consistencia = self.metrica('consistencia')
+
+        self.assertEqual(consistencia['estado'], FUERA)
+        self.assertTrue(consistencia['estrenimiento'])
+        self.assertFalse(consistencia['diarrea'])
+
+    def test_justo_el_25_no_es_fuera(self):
+
+        self.crear_varias(
+            Cagada.DURA, Cagada.DURA, *[Cagada.NORMAL] * 6
+        )
+
+        consistencia = self.metrica('consistencia')
+
+        self.assertEqual(consistencia['estado'], BIEN)
+        self.assertFalse(consistencia['estrenimiento'])
+
+    def test_liquida_en_mas_del_25_es_diarrea(self):
+
+        self.crear_varias(
+            Cagada.LIQUIDA, Cagada.LIQUIDA, Cagada.NORMAL, Cagada.NORMAL,
+            Cagada.NORMAL,
+        )
+
+        consistencia = self.metrica('consistencia')
+
+        self.assertEqual(consistencia['estado'], FUERA)
+        self.assertTrue(consistencia['diarrea'])
+
+    def test_pocas_normales_es_atencion(self):
+
+        self.crear_varias(
+            Cagada.BLANDA, Cagada.BLANDA, Cagada.BLANDA, Cagada.NORMAL,
+            Cagada.NORMAL,
+        )
+
+        self.assertEqual(self.metrica('consistencia')['estado'], ATENCION)
+
+
+class DiasSinTests(ComparacionTestCase):
+
+    def test_pocos_dias_no_se_califica(self):
+
+        self.crear(hace=2)
+
+        self.assertEqual(self.metrica('dias_sin')['estado'], SIN_DATOS)
+
+    def test_todos_los_dias_esta_bien(self):
+
+        for hace in range(7):
+            self.crear(hace=hace)
+
+        dias_sin = self.metrica('dias_sin')
+
+        self.assertEqual(dias_sin['estado'], BIEN)
+        self.assertEqual(dias_sin['mayor'], 0)
+        self.assertEqual(dias_sin['actual'], 0)
+
+    def test_hueco_de_4_dias_es_fuera(self):
+
+        self.crear(hace=8)
+        self.crear(hace=3)
+        self.crear(hace=0)
+
+        dias_sin = self.metrica('dias_sin')
+
+        self.assertEqual(dias_sin['estado'], FUERA)
+        self.assertEqual(dias_sin['mayor'], 4)
+
+    def test_hueco_de_3_dias_es_atencion(self):
+
+        self.crear(hace=8)
+        self.crear(hace=4)
+        self.crear(hace=2)
+        self.crear(hace=0)
+
+        dias_sin = self.metrica('dias_sin')
+
+        self.assertEqual(dias_sin['estado'], ATENCION)
+        self.assertEqual(dias_sin['mayor'], 3)
+
+    def test_los_dias_que_lleva_sin_ir_cuentan(self):
+
+        for hace in range(6, 15):
+            self.crear(hace=hace)
+
+        dias_sin = self.metrica('dias_sin')
+
+        self.assertEqual(dias_sin['actual'], 6)
+        self.assertEqual(dias_sin['mayor'], 6)
+        self.assertEqual(dias_sin['estado'], FUERA)
+
+    def test_un_hueco_que_termina_dentro_de_la_ventana_cuenta(self):
+
+        # De hace 40 a hace 25: 14 días sin ir; termina dentro de los 30
+        self.crear(hace=40)
+
+        for hace in range(26):
+            self.crear(hace=hace)
+
+        self.assertEqual(self.metrica('dias_sin', '30')['mayor'], 14)
+
+    def test_un_hueco_anterior_a_la_ventana_no_cuenta(self):
+
+        # De hace 60 a hace 39: 20 días sin ir, todo antes de los 30
+        self.crear(hace=60)
+
+        for hace in range(40):
+            self.crear(hace=hace)
+
+        self.assertEqual(self.metrica('dias_sin', '30')['mayor'], 0)
+        self.assertEqual(self.metrica('dias_sin', 'todo')['mayor'], 20)
+
+
+class ColorTests(ComparacionTestCase):
+
+    def crear_varias(self, *colores):
+
+        for hace, color in enumerate(colores):
+            self.crear(hace=hace, color=color)
+
+    def test_todo_marron_esta_bien(self):
+
+        self.crear_varias(*[MARRON] * 5)
+
+        color = self.metrica('color')
+
+        self.assertEqual(color['estado'], BIEN)
+        self.assertEqual(color['porcentaje_normal'], 100)
+        self.assertEqual(color['alertas'], [])
+
+    def test_un_rojo_suelto_es_atencion(self):
+
+        self.crear_varias(ROJO, *[MARRON] * 4)
+
+        color = self.metrica('color')
+
+        self.assertEqual(color['estado'], ATENCION)
+        self.assertEqual(color['alertas'], [{'familia': 'rojo', 'cantidad': 1}])
+        self.assertFalse(color['alerta_repetida'])
+
+    def test_un_color_de_alerta_repetido_es_fuera(self):
+
+        self.crear_varias(*[NEGRO] * ALERTAS_REPETIDAS, *[MARRON] * 4)
+
+        color = self.metrica('color')
+
+        self.assertEqual(color['estado'], FUERA)
+        self.assertTrue(color['alerta_repetida'])
+
+    def test_alertas_distintas_no_se_suman(self):
+
+        self.crear_varias(ROJO, NEGRO, *[MARRON] * 4)
+
+        self.assertEqual(self.metrica('color')['estado'], ATENCION)
+
+    def test_poco_marron_es_atencion(self):
+
+        self.crear_varias(VERDE, VERDE, VERDE, MARRON, MARRON)
+
+        color = self.metrica('color')
+
+        self.assertEqual(color['estado'], ATENCION)
+        self.assertEqual(color['porcentaje_dieta'], 60)
+        self.assertEqual(color['alertas'], [])
+
+
+class HorarioTests(ComparacionTestCase):
+
+    def test_reparto_por_franjas_e_informativo(self):
+
+        for hace, hora in enumerate((7, 8, 11, 13, 21)):
+            self.crear(hace=hace, hora=hora)
+
+        horario = self.metrica('horario')
+
+        self.assertEqual(horario['estado'], INFO)
+        self.assertEqual(horario['principal']['clave'], 'manana')
+        self.assertEqual(
+            [franja['porcentaje'] for franja in horario['franjas']],
+            [0, 60, 20, 20]
+        )
+
+    def test_empate_gana_la_franja_mas_temprana(self):
+
+        for hace, hora in enumerate((3, 4, 14, 15, 22)):
+            self.crear(hace=hace, hora=hora)
+
+        self.assertEqual(
+            self.metrica('horario')['principal']['clave'],
+            'madrugada'
+        )
