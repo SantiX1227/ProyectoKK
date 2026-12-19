@@ -46,6 +46,72 @@
             {% endfor %}
         </div>
     </section>
+    <section id="tu" class="section" aria-labelledby="titulo-tu">
+        <h2 id="titulo-tu" class="section-title">
+            <span aria-hidden="true">🙋</span> Tú
+        </h2>
+
+        <div class="alert alert-warning salud-aviso-registro" role="note">
+            <span aria-hidden="true">📝</span>
+            <p>
+                Los cálculos se hacen <strong>solo con las cagadas que registras</strong>.
+                Para que sean fiables, registra cada vez que vayas: si se te olvidan
+                algunas, la frecuencia y los días sin cagar saldrán peor de lo que son.
+            </p>
+        </div>
+
+        <div class="tu-ventanas" role="group" aria-label="Periodo de la comparación">
+            {% for valor, texto in tu.opciones %}
+                <a
+                    href="?ventana={{ valor }}#tu"
+                    class="btn btn-sm {% if valor == tu.ventana %}btn-primary{% else %}btn-ghost{% endif %}"
+                    {% if valor == tu.ventana %}aria-current="true"{% endif %}
+                >
+                    {{ texto }}
+                </a>
+            {% endfor %}
+        </div>
+
+        {% if tu.tarjetas %}
+
+            <p class="tu-periodo">
+                Del {{ tu.desde|date:"j \d\e F"|lower }} al {{ tu.hoy|date:"j \d\e F"|lower }}
+                · {{ tu.dias }} día{{ tu.dias|pluralize }}
+                · {{ tu.total }} cagada{{ tu.total|pluralize }}
+            </p>
+
+            {% if tu.aviso_medico %}
+                <div class="alert alert-error salud-aviso-medico" role="alert">
+                    <span aria-hidden="true">🩺</span>
+                    <p>{{ tu.aviso_medico }}</p>
+                </div>
+            {% endif %}
+
+            <ul class="tu-resumen" aria-label="Resumen">
+                {% for item in tu.resumen %}
+                    <li class="tu-resumen-item estado-{{ item.estado }}">
+                        <strong>{{ item.cantidad }}</strong> {{ item.etiqueta }}
+                    </li>
+                {% endfor %}
+            </ul>
+
+            <div class="tu-tarjetas">
+                {% for tarjeta in tu.tarjetas %}
+                    {% include 'salud/components/tarjeta_tu.html' %}
+                {% endfor %}
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <div class="empty-state-icon" aria-hidden="true">🚽</div>
+                <h3>Todavía no has registrado cagadas</h3>
+                <p>Cuando registres algunas, aquí verás cómo vas frente a lo normal.</p>
+                <a href="{% url 'registrar_cagada' %}" class="btn btn-primary">＋ Registrar</a>
+            </div>
+
+        {% endif %}
+    </section>
 
     <footer class="salud-fuentes">
         <h2>Fuentes</h2>

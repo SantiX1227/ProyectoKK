@@ -9,6 +9,9 @@ Se ejecutan con:
   referencias de «Lo normal» con los números de referencias.py.
 - comparar_con_referencia() (salud.py): ventanas, hora de Bogotá, cada
   métrica con sus estados y límites, mínimos de datos y una sola consulta.
+- Sección «Tú» (presentacion.py y la página): aviso de registro, selector de
+  ventana, una tarjeta por métrica con su estado, faltan datos, medidores,
+  textos y aviso médico.
 """
 
 import re
@@ -34,6 +37,7 @@ from apps.salud.salud import (
     ventana_valida,
 )
 
+from apps.salud.presentacion import seccion_tu
 from apps.salud.referencias import (
     DIAS_SIN_CAGAR_MAXIMO,
     DURACION_MAXIMA_RECOMENDADA,
@@ -169,6 +173,7 @@ class ComparacionTestCase(TestCase):
     def setUp(self):
 
         self.usuaria = crear_usuario('ana')
+        self.hoy = HOY
 
     def crear(
         self,
@@ -179,9 +184,9 @@ class ComparacionTestCase(TestCase):
         color=MARRON,
         usuario=None,
     ):
-        """Cagada `hace` días antes de HOY, a la `hora` de Bogotá."""
+        """Cagada `hace` días antes de self.hoy, a la `hora` de Bogotá."""
 
-        dia = HOY - timedelta(days=hace)
+        dia = self.hoy - timedelta(days=hace)
 
         inicio = timezone.make_aware(
             datetime(dia.year, dia.month, dia.day, hora, 0)
@@ -667,3 +672,226 @@ class HorarioTests(ComparacionTestCase):
             self.metrica('horario')['principal']['clave'],
             'madrugada'
         )
+
+
+# =========================================================
+# Sección «Tú» (presentacion.py y la página)
+# =========================================================
+
+def tarjeta_de(seccion, clave):
+
+    return next(
+        tarjeta
+        for tarjeta in seccion['tarjetas']
+        if tarjeta['clave'] == clave
+    )
+
+
+class PresentacionTests(ComparacionTestCase):
+
+    def seccion(self, ventana=VENTANA_POR_DEFECTO):
+
+        return seccion_tu(self.comparar(ventana))
+
+    def test_sin_cagadas_no_hay_tarjetas(self):
+
+        seccion = self.seccion()
+
+        self.assertEqual(seccion['tarjetas'], [])
+        self.assertEqual(seccion['resumen'], [])
+
+    def test_una_tarjeta_por_metrica_en_orden(self):
+
+        self.crear()
+
+        self.assertEqual(
+            [tarjeta['clave'] for tarjeta in self.seccion()['tarjetas']],
+            ['frecuencia', 'duracion', 'consistencia', 'dias_sin', 'color', 'horario']
+        )
+
+    def test_faltan_datos_en_singular_y_plural(self):
+
+        for hace in range(MINIMO_CAGADAS - 1):
+            self.crear(hace=hace)
+
+        seccion = self.seccion()
+
+        self.assertEqual(
+            tarjeta_de(seccion, 'duracion')['detalle'],
+            'Falta 1 cagada para calcularlo.'
+        )
+        self.assertEqual(
+            tarjeta_de(seccion, 'frecuencia')['detalle'],
+            'Faltan 3 días para calcularlo.'
+        )
+
+    def test_numeros_con_coma(self):
+
+        # 5 en 14 días: 2,5 a la semana
+        for hace in (13, 10, 7, 4, 0):
+            self.crear(hace=hace)
+
+        self.assertEqual(
+            tarjeta_de(self.seccion(), 'frecuencia')['valor'],
+            '2,5 a la semana'
+        )
+
+    def test_el_medidor_se_corta_al_final_de_la_escala(self):
+
+        for hace in range(7):
+            for hora in (5, 8, 11, 14, 17):
+                self.crear(hace=hace, hora=hora)
+
+        medidor = tarjeta_de(self.seccion(), 'frecuencia')['medidor']
+
+        self.assertEqual(medidor['marca'], 100)
+        self.assertLess(medidor['desde'], medidor['hasta'])
+
+    def test_la_consistencia_dice_en_cuantas_se_basa(self):
+
+        for hace in range(5):
+            self.crear(hace=hace, consistencia=Cagada.NORMAL)
+
+        self.crear(hace=5)
+
+        tarjeta = tarjeta_de(self.seccion(), 'consistencia')
+
+        self.assertIn('Basado en 5 de tus 6 cagadas', tarjeta['nota'])
+
+    def test_sin_nota_si_todas_tienen_consistencia(self):
+
+        for hace in range(5):
+            self.crear(hace=hace, consistencia=Cagada.NORMAL)
+
+        self.assertEqual(tarjeta_de(self.seccion(), 'consistencia')['nota'], '')
+
+    def test_aviso_medico_solo_si_un_color_de_alerta_se_repite(self):
+
+        for hace in range(4):
+            self.crear(hace=hace)
+
+        self.crear(hace=4, color=NEGRO)
+
+        self.assertEqual(self.seccion()['aviso_medico'], '')
+
+        self.crear(hace=5, color=NEGRO)
+
+        aviso = self.seccion()['aviso_medico']
+
+        self.assertIn('puede ser sangre', aviso)
+        self.assertIn('consulta a un médico', aviso)
+
+    def test_resumen_sin_estados_vacios(self):
+
+        for hace in range(7):
+            self.crear(hace=hace, consistencia=Cagada.NORMAL)
+
+        resumen = self.seccion()['resumen']
+
+        self.assertEqual([item['estado'] for item in resumen], [BIEN])
+        self.assertEqual(resumen[0]['cantidad'], 5)
+
+
+class SeccionTuPaginaTests(ComparacionTestCase):
+
+    def setUp(self):
+
+        super().setUp()
+
+        # La vista usa la fecha real: las cagadas se crean relativas a hoy
+        self.hoy = timezone.localdate()
+        self.client.force_login(self.usuaria)
+
+    def ver(self, **parametros):
+
+        return self.client.get(reverse('salud'), parametros)
+
+    def assertEstado(self, respuesta, clave, estado):
+
+        self.assertRegex(
+            respuesta.content.decode(),
+            rf'class="card tu-tarjeta estado-{estado}"\s+id="tu-{clave}"'
+        )
+
+    def test_sin_cagadas_invita_a_registrar(self):
+
+        respuesta = self.ver()
+
+        self.assertContains(respuesta, 'Todavía no has registrado cagadas')
+        self.assertNotContains(respuesta, 'id="tu-frecuencia"')
+
+    def test_avisa_que_solo_cuenta_lo_registrado(self):
+
+        self.crear()
+
+        self.assertContains(
+            self.ver(),
+            'solo con las cagadas que registras'
+        )
+
+    def test_muestra_todas_las_tarjetas(self):
+
+        self.crear()
+
+        respuesta = self.ver()
+
+        for clave in ('frecuencia', 'duracion', 'consistencia', 'dias_sin', 'color', 'horario'):
+
+            with self.subTest(clave=clave):
+                self.assertContains(respuesta, f'id="tu-{clave}"')
+
+    def test_ventana_por_defecto_y_elegida(self):
+
+        self.crear()
+
+        marcada = r'href="\?ventana={}#tu"\s+class="btn btn-sm btn-primary"\s+aria-current="true"'
+
+        self.assertRegex(self.ver().content.decode(), marcada.format('30'))
+        self.assertRegex(self.ver(ventana='90').content.decode(), marcada.format('90'))
+        self.assertRegex(self.ver(ventana='todo').content.decode(), marcada.format('todo'))
+        self.assertRegex(self.ver(ventana='mal').content.decode(), marcada.format('30'))
+
+    def test_la_ventana_cambia_lo_que_se_cuenta(self):
+
+        self.crear(hace=0)
+        self.crear(hace=60)
+
+        self.assertContains(self.ver(), '· 1 cagada')
+        self.assertContains(self.ver(ventana='90'), '· 2 cagadas')
+
+    def test_cada_estado_se_pinta_en_su_tarjeta(self):
+
+        # 2 en 7 días: frecuencia fuera; 7 colores marrones: bien
+        self.crear(hace=6, minutos=4)
+        self.crear(hace=0, minutos=4)
+
+        respuesta = self.ver()
+
+        self.assertEstado(respuesta, 'frecuencia', FUERA)
+        self.assertEstado(respuesta, 'duracion', SIN_DATOS)
+        self.assertEstado(respuesta, 'horario', SIN_DATOS)
+
+        for hace in range(1, 6):
+            self.crear(hace=hace, minutos=4)
+
+        respuesta = self.ver()
+
+        self.assertEstado(respuesta, 'frecuencia', BIEN)
+        self.assertEstado(respuesta, 'duracion', BIEN)
+        self.assertEstado(respuesta, 'horario', INFO)
+
+    def test_aviso_medico_en_la_pagina(self):
+
+        for hace in range(4):
+            self.crear(hace=hace)
+
+        self.crear(hace=4, color=NEGRO)
+        self.crear(hace=5, color=NEGRO)
+
+        self.assertContains(self.ver(), 'class="alert alert-error salud-aviso-medico"')
+
+    def test_no_cuenta_las_de_otros_usuarios(self):
+
+        self.crear(usuario=crear_usuario('otra'))
+
+        self.assertContains(self.ver(), 'Todavía no has registrado cagadas')

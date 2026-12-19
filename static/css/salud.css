@@ -6,6 +6,10 @@
    1. Aviso «no es consejo médico»
    2. Lo normal (tarjetas de referencia)
    3. Fuentes
+   4. Tú: aviso de registro, periodo y resumen
+   5. Tú: tarjetas por métrica y colores de estado
+   6. Tú: medidor (franja normal y marca del usuario)
+   7. Tú: barras de reparto (consistencia, color y horario)
 
    Usa los componentes globales de base.css (page, card, alert, section…).
    ========================================================================== */
@@ -121,4 +125,263 @@
 
 .salud-fuentes a:active {
   color: var(--primary);
+}
+
+
+/* ==========================================================================
+   4. Tú: aviso de registro, periodo y resumen
+   ========================================================================== */
+
+.salud-aviso-registro,
+.salud-aviso-medico {
+  align-items: center;
+}
+
+.salud-aviso-registro > span,
+.salud-aviso-medico > span {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.tu-ventanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.tu-periodo {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.tu-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tu-resumen-item {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--estado-texto);
+  background: var(--estado-fondo);
+  border-radius: var(--radius-full);
+}
+
+
+/* ==========================================================================
+   5. Tú: tarjetas por métrica y colores de estado
+   ========================================================================== */
+
+.estado-bien {
+  --estado-color: var(--success);
+  --estado-fondo: var(--success-soft);
+  --estado-texto: #166534;
+}
+
+.estado-atencion {
+  --estado-color: #d97706;
+  --estado-fondo: var(--warning-soft);
+  --estado-texto: #92400e;
+}
+
+.estado-fuera {
+  --estado-color: var(--danger);
+  --estado-fondo: var(--danger-soft);
+  --estado-texto: #991b1b;
+}
+
+.estado-sin_datos {
+  --estado-color: var(--border-strong);
+  --estado-fondo: var(--surface-alt);
+  --estado-texto: var(--text-muted);
+}
+
+.estado-info {
+  --estado-color: var(--info);
+  --estado-fondo: var(--info-soft);
+  --estado-texto: #1e40af;
+}
+
+.tu-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.tu-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.25rem;
+  border-top: 4px solid var(--estado-color);
+}
+
+.tu-tarjeta-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tu-tarjeta h3 {
+  flex: 1;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tu-estado {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--estado-texto);
+  background: var(--estado-fondo);
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.tu-valor {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.estado-sin_datos .tu-valor {
+  color: var(--text-muted);
+}
+
+.tu-detalle {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--estado-texto);
+}
+
+.tu-nota {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.tu-referencia {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  border-top: 1px dashed var(--border);
+}
+
+
+/* ==========================================================================
+   6. Tú: medidor (franja normal y marca del usuario)
+   --------------------------------------------------------------------------
+   La vista da --desde, --hasta y --marca en % del ancho (presentacion.py).
+   ========================================================================== */
+
+.tu-medidor-barra {
+  position: relative;
+  height: 0.65rem;
+  margin: 0.4rem 0 0.3rem;
+  background: var(--surface-alt);
+  border-radius: var(--radius-full);
+}
+
+.tu-medidor-normal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--desde) * 1%);
+  width: calc((var(--hasta) - var(--desde)) * 1%);
+  background: #bbf7d0;
+  border-radius: var(--radius-full);
+}
+
+.tu-medidor-marca {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--marca) * 1%);
+  width: 1.1rem;
+  height: 1.1rem;
+  background: var(--estado-color);
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  transform: translate(-50%, -50%);
+}
+
+.tu-medidor-escala {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+
+/* ==========================================================================
+   7. Tú: barras de reparto (consistencia, color y horario)
+   ========================================================================== */
+
+.consistencia-1 { --parte: #a16207; }
+.consistencia-2 { --parte: var(--success); }
+.consistencia-3 { --parte: #f59e0b; }
+.consistencia-4 { --parte: #0ea5e9; }
+
+.color-marron { --parte: #6f3d14; }
+.color-dieta  { --parte: #84a33b; }
+.color-alerta { --parte: var(--danger); }
+
+.franja-madrugada { --parte: #4c1d95; }
+.franja-manana    { --parte: #f59e0b; }
+.franja-tarde     { --parte: #e08a2c; }
+.franja-noche     { --parte: #1e3a8a; }
+
+.tu-reparto-barra {
+  display: flex;
+  gap: 2px;
+  height: 0.75rem;
+  margin: 0.4rem 0 0.5rem;
+  overflow: hidden;
+  background: var(--surface-alt);
+  border-radius: var(--radius-full);
+}
+
+.tu-reparto-barra > span {
+  width: calc(var(--valor) * 1%);
+  background: var(--parte);
+}
+
+.tu-reparto-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  list-style: none;
+}
+
+.tu-reparto-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tu-reparto-punto {
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--parte);
+  border-radius: 50%;
+}
+
+@media (max-width: 600px) {
+  .tu-tarjetas {
+    grid-template-columns: 1fr;
+  }
 }

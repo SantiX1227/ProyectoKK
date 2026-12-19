@@ -1,0 +1,68 @@
+{% load l10n %}
+{% comment %}
+    Una métrica de la sección «Tú» (salud/presentacion.py, seccion_tu).
+    Variable: tarjeta.
+{% endcomment %}
+
+<article
+    class="card tu-tarjeta estado-{{ tarjeta.estado }}"
+    id="tu-{{ tarjeta.clave }}"
+>
+    <div class="tu-tarjeta-cabecera">
+        <span class="salud-tarjeta-icono" aria-hidden="true">{{ tarjeta.icono }}</span>
+        <h3>{{ tarjeta.titulo }}</h3>
+        <span class="tu-estado">{{ tarjeta.etiqueta_estado }}</span>
+    </div>
+
+    <p class="tu-valor">{{ tarjeta.valor }}</p>
+
+    {% if tarjeta.medidor %}
+        <div
+            class="tu-medidor"
+            style="--desde: {{ tarjeta.medidor.desde|unlocalize }}; --hasta: {{ tarjeta.medidor.hasta|unlocalize }}; --marca: {{ tarjeta.medidor.marca|unlocalize }};"
+            aria-hidden="true"
+        >
+            <div class="tu-medidor-barra">
+                <span class="tu-medidor-normal"></span>
+                <span class="tu-medidor-marca"></span>
+            </div>
+
+            <div class="tu-medidor-escala">
+                <span>{{ tarjeta.medidor.minimo }}</span>
+                <span>{{ tarjeta.medidor.maximo }}</span>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if tarjeta.reparto %}
+        <div class="tu-reparto">
+            <div class="tu-reparto-barra" aria-hidden="true">
+                {% for parte in tarjeta.reparto %}
+                    {% if parte.porcentaje %}
+                        <span
+                            class="{{ parte.clase }}"
+                            style="--valor: {{ parte.porcentaje|unlocalize }};"
+                        ></span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <ul class="tu-reparto-leyenda">
+                {% for parte in tarjeta.reparto %}
+                    <li class="{{ parte.clase }}">
+                        <span class="tu-reparto-punto" aria-hidden="true"></span>
+                        {{ parte.nombre }} {{ parte.porcentaje }} %
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <p class="tu-detalle">{{ tarjeta.detalle }}</p>
+
+    {% if tarjeta.nota %}
+        <p class="tu-nota">{{ tarjeta.nota }}</p>
+    {% endif %}
+
+    <p class="tu-referencia">{{ tarjeta.referencia }}</p>
+</article>
