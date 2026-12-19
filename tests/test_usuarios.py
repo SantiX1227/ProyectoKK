@@ -127,6 +127,82 @@ class LoginTests(TestCase):
 
         self.assertRedirects(respuesta, reverse('home'), fetch_redirect_response=False)
 
+    def test_sin_javascript_el_correo_se_queda_escrito(self):
+
+        respuesta = self.entrar(password='no-es-esta')
+
+        self.assertContains(respuesta, 'value="usuaria@example.com"')
+
+
+# =========================================================
+# Login sin recargar (usuarios.js lo envía con fetch y pide JSON)
+# =========================================================
+
+class LoginSinRecargarTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+
+        cls.usuaria = crear_usuario('usuaria')
+
+    def entrar(self, password=CLAVE, siguiente=None):
+
+        url = reverse('login')
+
+        if siguiente:
+            url = f'{url}?next={siguiente}'
+
+        return self.client.post(
+            url,
+            {
+                'email': 'usuaria@example.com',
+                'password': password,
+            },
+            HTTP_ACCEPT='application/json'
+        )
+
+    def test_error_en_json_sin_iniciar_sesion(self):
+
+        respuesta = self.entrar(password='no-es-esta')
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertEqual(
+            respuesta.json(),
+            {
+                'ok': False,
+                'error': 'El correo o la contraseña son incorrectos.',
+            }
+        )
+        self.assertFalse(sesion_iniciada(self.client))
+
+    def test_correcto_inicia_sesion_y_dice_adonde_ir(self):
+
+        respuesta = self.entrar()
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            respuesta.json(),
+            {
+                'ok': True,
+                'redirect': reverse('home'),
+            }
+        )
+        self.assertTrue(sesion_iniciada(self.client))
+
+    def test_respeta_next(self):
+
+        historial = reverse('historial_cagadas')
+
+        respuesta = self.entrar(siguiente=historial)
+
+        self.assertEqual(respuesta.json()['redirect'], historial)
+
+    def test_next_de_otro_sitio_va_al_inicio(self):
+
+        respuesta = self.entrar(siguiente='https://sitio-malicioso.example/')
+
+        self.assertEqual(respuesta.json()['redirect'], reverse('home'))
+
 
 # =========================================================
 # Cerrar sesión

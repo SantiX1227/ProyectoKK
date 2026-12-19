@@ -15,13 +15,15 @@
             <p>Inicia sesión en tu cuenta</p>
         </div>
 
-        {% if error %}
-            <div class="alert-error">
-                {{ error }}
-            </div>
-        {% endif %}
+        {# Siempre presente: usuarios.js pone aquí el error sin recargar #}
+        <div
+            class="alert-error"
+            id="error-login"
+            role="alert"
+            {% if not error %}hidden{% endif %}
+        >{{ error }}</div>
 
-        <form method="POST">
+        <form method="POST" id="form-login">
             {% csrf_token %}
 
             <div class="form-group">
@@ -34,6 +36,7 @@
                     required
                     autocomplete="email"
                     placeholder="tu@email.com"
+                    value="{{ email|default:'' }}"
                 >
             </div>
 
@@ -63,4 +66,8 @@
         </div>
     </div>
 </main>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/usuarios.js' %}" defer></script>
 {% endblock %}

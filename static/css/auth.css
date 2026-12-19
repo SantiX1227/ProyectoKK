@@ -303,3 +303,32 @@
   font-size: 0.78rem;
   color: var(--text-muted);
 }
+
+
+/* ==========================================================================
+   4. Error del login sin recargar (usuarios.js): se sacude al aparecer
+   ========================================================================== */
+
+.alert-error.sacudir {
+  animation: sacudir 0.4s ease;
+}
+
+@keyframes sacudir {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-6px); }
+  40%      { transform: translateX(6px); }
+  60%      { transform: translateX(-4px); }
+  80%      { transform: translateX(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert-error.sacudir {
+    animation: none;
+  }
+}
+
+/* Mientras se comprueba el login */
+.auth-card button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}

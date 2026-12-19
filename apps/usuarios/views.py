@@ -6,12 +6,45 @@ from django.contrib.auth import (
 )
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
+from django.http import JsonResponse
 from django.shortcuts import render, redirect
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 
 from .forms import RegistroUsuarioForm, PerfilUsuarioForm
+
+
+ERROR_LOGIN = 'El correo o la contraseña son incorrectos.'
+
+
+def _quiere_json(request):
+    """
+    True si el formulario se envió con JavaScript (fetch) y espera JSON
+    en lugar de una página: así se muestran los errores sin recargar.
+    """
+
+    return 'application/json' in request.headers.get('Accept', '')
+
+
+def _destino_tras_login(request):
+    """
+    La página que se quería abrir (?next=) si es de esta web;
+    si no, el inicio.
+    """
+
+    siguiente = request.GET.get('next')
+
+    if siguiente and url_has_allowed_host_and_scheme(
+        siguiente,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure()
+    ):
+        return siguiente
+
+    return reverse('home')
+
 
 def iniciar_sesion(request):
 
@@ -33,23 +66,32 @@ def iniciar_sesion(request):
 
             login(request, usuario)
 
-            # Volver a la página que se quería abrir (?next=), solo si es de esta web
-            siguiente = request.GET.get('next')
+            destino = _destino_tras_login(request)
 
-            if siguiente and url_has_allowed_host_and_scheme(
-                siguiente,
-                allowed_hosts={request.get_host()},
-                require_https=request.is_secure()
-            ):
-                return redirect(siguiente)
+            if _quiere_json(request):
+                return JsonResponse({
+                    'ok': True,
+                    'redirect': destino,
+                })
 
-            return redirect('home')
+            return redirect(destino)
 
+        if _quiere_json(request):
+            return JsonResponse(
+                {
+                    'ok': False,
+                    'error': ERROR_LOGIN,
+                },
+                status=400
+            )
+
+        # Sin JavaScript: se recarga, pero el correo se queda escrito
         return render(
             request,
             'usuarios/login.html',
             {
-                'error': 'El correo o la contraseña son incorrectos.'
+                'error': ERROR_LOGIN,
+                'email': email,
             }
         )
 
