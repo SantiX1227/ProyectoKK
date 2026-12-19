@@ -7,4 +7,5 @@ urlpatterns = [
     path('detalle/<int:id>/', views.detalle_cagada, name='detalle_cagada'),
     path('editar/<int:id>/', views.editar_cagada, name='editar_cagada'),
     path('eliminar/<int:id>/', views.eliminar_cagada, name='eliminar_cagada'),
+    path('favorita/<int:id>/', views.marcar_favorita, name='marcar_favorita'),
 ]

@@ -15,10 +15,12 @@ class CagadaAdmin(admin.ModelAdmin):
         'categorizacion',
         'color',
         'visible_para_otros',
+        'favorita',
     )
 
     list_filter = (
         'visible_para_otros',
+        'favorita',
         'categorizacion',
         'calificacion',
     )

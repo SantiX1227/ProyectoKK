@@ -78,6 +78,11 @@ class Cagada(models.Model):
         default=False
     )
 
+    # Marca personal del historial (no sale en el feed ni en la comparación)
+    favorita = models.BooleanField(
+        default=False
+    )
+
     def save(self, *args, **kwargs):
 
         if (

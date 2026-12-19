@@ -2,7 +2,10 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import F, Q
 from apps.core.templatetags.formato import duracion as formatear_duracion
+from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from .colores import familia_color
 from .forms import CagadaForm, EditarCagadaForm, HistorialFiltroForm
@@ -161,6 +164,11 @@ def historial_cagadas(request):
             visible_para_otros=(filtros['visibilidad'] == 'publicas')
         )
 
+    if filtros.get('favoritas'):
+        cagadas = cagadas.filter(
+            favorita=True
+        )
+
     # La familia de color se calcula en Python (el color es libre, #RRGGBB)
     if filtros.get('color'):
         ids_color = [
@@ -175,7 +183,7 @@ def historial_cagadas(request):
 
     filtros_activos = sum(
         1
-        for campo in ('buscar', 'categoria', 'color', 'visibilidad')
+        for campo in ('buscar', 'categoria', 'color', 'visibilidad', 'favoritas')
         if filtros.get(campo)
     )
 
@@ -196,6 +204,43 @@ def historial_cagadas(request):
             'filtros_activos': filtros_activos,
         }
     )
+
+@login_required
+@require_POST
+def marcar_favorita(request, id):
+
+    cagada = get_object_or_404(
+        Cagada,
+        id=id,
+        usuario=request.user
+    )
+
+    # Alterna la marca (solo guarda ese campo: no recalcula nada más)
+    cagada.favorita = not cagada.favorita
+
+    cagada.save(
+        update_fields=['favorita']
+    )
+
+    # Con JavaScript (favoritas.js): la estrella cambia sin recargar
+    if 'application/json' in request.headers.get('Accept', ''):
+        return JsonResponse({
+            'ok': True,
+            'favorita': cagada.favorita,
+        })
+
+    # Sin JavaScript: volver a la página de origen (con sus filtros) si es de esta web
+    destino = request.POST.get('next')
+
+    if destino and url_has_allowed_host_and_scheme(
+        url=destino,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure()
+    ):
+        return redirect(destino)
+
+    return redirect('historial_cagadas')
+
 
 @login_required
 def detalle_cagada(request, id):

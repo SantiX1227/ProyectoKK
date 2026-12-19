@@ -1,0 +1,28 @@
+{% comment %}
+    Estrella para marcar o quitar una cagada de favoritas.
+    Es un formulario POST normal (funciona sin JavaScript); favoritas.js lo
+    envía con fetch para no recargar la página.
+
+    Variables:
+      cagada    -> la cagada (del usuario)
+      con_texto -> True para escribir «Favorita» junto a la estrella
+{% endcomment %}
+
+<form
+    method="POST"
+    action="{% url 'marcar_favorita' cagada.id %}"
+    class="form-favorita"
+>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+    <button
+        type="submit"
+        class="boton-favorita{% if cagada.favorita %} is-favorita{% endif %}{% if con_texto %} con-texto{% endif %}"
+        aria-pressed="{% if cagada.favorita %}true{% else %}false{% endif %}"
+        {% if not con_texto %}aria-label="Favorita"{% endif %}
+    >
+        <span class="favorita-icono" aria-hidden="true">{% if cagada.favorita %}★{% else %}☆{% endif %}</span>
+        {% if con_texto %}<span>Favorita</span>{% endif %}
+    </button>
+</form>

@@ -336,6 +336,88 @@
   gap: 0.75rem;
 }
 
+/* Insignia de visibilidad y estrella de favorita, arriba a la derecha */
+.cagada-card-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+/* Estrella de favorita (formulario POST; favoritas.js la cambia sin recargar) */
+.form-favorita {
+  display: inline-flex;
+}
+
+.boton-favorita {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition), transform var(--transition);
+}
+
+.boton-favorita .favorita-icono {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.boton-favorita.con-texto {
+  padding: 0 0.85rem;
+  border-color: var(--border);
+  font-size: 0.875rem;
+}
+
+.boton-favorita.is-favorita {
+  color: #d97706;
+}
+
+.boton-favorita.con-texto.is-favorita {
+  border-color: #f59e0b;
+  background-color: var(--warning-soft);
+}
+
+.boton-favorita:focus-visible {
+  outline: 3px solid var(--primary-ring);
+  outline-offset: 2px;
+}
+
+.boton-favorita:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+@media (hover: hover) {
+  .boton-favorita:hover {
+    background-color: var(--warning-soft);
+    color: #d97706;
+  }
+}
+
+.boton-favorita:active {
+  transform: scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton-favorita {
+    transition: none;
+  }
+
+  .boton-favorita:active {
+    transform: none;
+  }
+}
+
 .cagada-fecha {
   font-size: 1.05rem;
   font-weight: 800;

@@ -379,3 +379,140 @@ class FiltrosHistorialTests(TestCase):
         respuesta, _ = self.filtrar(categoria='6')
 
         self.assertContains(respuesta, '2 de 3')
+
+
+class FavoritasTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+
+        cls.usuario = crear_usuario('estrellas')
+        cls.otro = crear_usuario('ajeno')
+
+        cls.normal = crear_cagada(cls.usuario, horas_atras=1)
+        cls.favorita = crear_cagada(cls.usuario, horas_atras=2)
+        cls.ajena = crear_cagada(cls.otro, horas_atras=1)
+
+        Cagada.objects.filter(id=cls.favorita.id).update(favorita=True)
+
+    def setUp(self):
+
+        self.client.force_login(self.usuario)
+
+    def url(self, cagada):
+
+        return reverse('marcar_favorita', args=[cagada.id])
+
+    def test_por_defecto_no_es_favorita(self):
+
+        self.assertFalse(self.normal.favorita)
+
+    def test_marcar_y_desmarcar(self):
+
+        self.client.post(self.url(self.normal))
+        self.normal.refresh_from_db()
+        self.assertTrue(self.normal.favorita)
+
+        self.client.post(self.url(self.normal))
+        self.normal.refresh_from_db()
+        self.assertFalse(self.normal.favorita)
+
+    def test_marcar_no_cambia_nada_mas(self):
+
+        duracion = self.normal.duracion
+        inicio = self.normal.hora_inicio_cagada
+
+        self.client.post(self.url(self.normal))
+        self.normal.refresh_from_db()
+
+        self.assertEqual(self.normal.duracion, duracion)
+        self.assertEqual(self.normal.hora_inicio_cagada, inicio)
+
+    def test_get_no_permitido(self):
+
+        respuesta = self.client.get(self.url(self.normal))
+
+        self.assertEqual(respuesta.status_code, 405)
+
+        self.normal.refresh_from_db()
+        self.assertFalse(self.normal.favorita)
+
+    def test_cagada_ajena_da_404(self):
+
+        respuesta = self.client.post(self.url(self.ajena))
+
+        self.assertEqual(respuesta.status_code, 404)
+
+        self.ajena.refresh_from_db()
+        self.assertFalse(self.ajena.favorita)
+
+    def test_sin_sesion_manda_al_login(self):
+
+        self.client.logout()
+
+        respuesta = self.client.post(self.url(self.normal))
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn(reverse('login'), respuesta['Location'])
+
+    def test_respuesta_json(self):
+
+        respuesta = self.client.post(
+            self.url(self.normal),
+            HTTP_ACCEPT='application/json'
+        )
+
+        self.assertEqual(respuesta.json(), {'ok': True, 'favorita': True})
+
+    def test_sin_js_vuelve_a_next_con_sus_filtros(self):
+
+        destino = reverse('historial_cagadas') + '?favoritas=on&orden=antiguas'
+
+        respuesta = self.client.post(self.url(self.normal), {'next': destino})
+
+        self.assertRedirects(respuesta, destino, fetch_redirect_response=False)
+
+    def test_next_de_otra_web_se_ignora(self):
+
+        respuesta = self.client.post(
+            self.url(self.normal),
+            {'next': 'https://malo.example.com/'}
+        )
+
+        self.assertRedirects(
+            respuesta,
+            reverse('historial_cagadas'),
+            fetch_redirect_response=False
+        )
+
+    def test_filtro_solo_favoritas(self):
+
+        respuesta = self.client.get(
+            reverse('historial_cagadas'),
+            {'favoritas': 'on'}
+        )
+
+        ids = [c.id for c in respuesta.context['cagadas']]
+
+        self.assertEqual(ids, [self.favorita.id])
+        self.assertEqual(respuesta.context['filtros_activos'], 1)
+
+    def test_estrella_en_historial_y_detalle(self):
+
+        historial = self.client.get(reverse('historial_cagadas'))
+
+        self.assertContains(historial, self.url(self.normal))
+        self.assertContains(historial, 'aria-pressed="true"', count=1)
+
+        detalle = self.client.get(reverse('detalle_cagada', args=[self.favorita.id]))
+
+        self.assertContains(detalle, self.url(self.favorita))
+        self.assertContains(detalle, 'boton-favorita is-favorita con-texto')
+
+    def test_las_favoritas_no_se_ven_en_el_feed(self):
+
+        Cagada.objects.filter(id=self.favorita.id).update(visible_para_otros=True)
+
+        respuesta = self.client.get(reverse('feed_cagadas'))
+
+        self.assertNotContains(respuesta, 'boton-favorita')

@@ -236,3 +236,8 @@ class HistorialFiltroForm(forms.Form):
         label='Visibilidad',
         choices=VISIBILIDADES
     )
+
+    favoritas = forms.BooleanField(
+        required=False,
+        label='⭐ Solo favoritas'
+    )

@@ -45,10 +45,19 @@
 
                 <div class="historial-filtros-campos">
                     {% for campo in filtro_form %}
-                        <div class="form-group">
-                            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-                            {{ campo }}
-                        </div>
+                        {% if campo.field.widget.input_type == 'checkbox' %}
+                            <div class="form-group form-group-switch">
+                                <label class="switch-field">
+                                    {{ campo }}
+                                    <span>{{ campo.label }}</span>
+                                </label>
+                            </div>
+                        {% else %}
+                            <div class="form-group">
+                                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                                {{ campo }}
+                            </div>
+                        {% endif %}
                     {% endfor %}
                 </div>
             </details>
@@ -91,11 +100,15 @@
                             <p class="cagada-hora">{{ cagada.hora_inicio_cagada|date:"l · H:i" }}</p>
                         </div>
 
-                        {% if cagada.visible_para_otros %}
-                            <span class="badge badge-accent">🌍 Pública</span>
-                        {% else %}
-                            <span class="badge">🔒 Privada</span>
-                        {% endif %}
+                        <div class="cagada-card-acciones">
+                            {% if cagada.visible_para_otros %}
+                                <span class="badge badge-accent">🌍 Pública</span>
+                            {% else %}
+                                <span class="badge">🔒 Privada</span>
+                            {% endif %}
+
+                            {% include 'cagadas/components/boton_favorita.html' %}
+                        </div>
                     </div>
 
                     <div class="row">
@@ -155,4 +168,8 @@
     {% endif %}
 
 </main>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/favoritas.js' %}"></script>
 {% endblock %}
