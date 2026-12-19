@@ -11,6 +11,8 @@ from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
 
 from apps.cagadas.anual import resumen_anual
 from apps.cagadas.models import Cagada
@@ -237,3 +239,49 @@ class ResumenAnualTests(TestCase):
 
         self.assertEqual(anterior['misma_fecha'], 1)
         self.assertEqual(anterior['diferencia'], 0)
+
+
+# =========================================================
+# Tarjeta «Tu año» en la landing
+# =========================================================
+
+class TarjetaAnioLandingTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+
+        cls.usuaria = get_user_model().objects.create_user(
+            username='usuaria',
+            email='usuaria@example.com',
+            password='clave-de-prueba-123'
+        )
+
+    def setUp(self):
+
+        self.client.force_login(self.usuaria)
+
+    def test_la_landing_muestra_el_año_con_todas_las_cagadas(self):
+
+        ahora = timezone.now() - timedelta(hours=1)
+
+        # Una pública y una privada: cuentan las dos
+        for visible in (True, False):
+            Cagada.objects.create(
+                usuario=self.usuaria,
+                hora_inicio_cagada=ahora,
+                hora_final_cagada=ahora + timedelta(minutes=5),
+                calificacion=3,
+                color='#8B4513',
+                visible_para_otros=visible,
+            )
+
+        respuesta = self.client.get(reverse('home'))
+
+        self.assertContains(respuesta, 'id="anio-landing"')
+        self.assertEqual(respuesta.context['anual']['total'], 2)
+
+    def test_sin_cagadas_invita_a_estrenar_el_año(self):
+
+        respuesta = self.client.get(reverse('home'))
+
+        self.assertContains(respuesta, 'Aún no hay cagadas este año.')

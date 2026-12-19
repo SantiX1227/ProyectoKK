@@ -69,6 +69,84 @@
         </a>
     </section>
 
+    <a
+        href="{% url 'analytics' %}#anio"
+        class="anio-landing"
+        id="anio-landing"
+    >
+        <span class="anio-landing-cabecera">
+            <span class="anio-landing-etiqueta">📅 Tu {{ anual.anio }}</span>
+            <span class="anio-landing-flecha" aria-hidden="true">›</span>
+        </span>
+
+        <span class="anio-landing-cuerpo">
+
+            <span class="anio-landing-principal">
+                <strong class="anio-landing-total">{{ anual.total }}</strong>
+                <span class="anio-landing-unidad">
+                    cagada{{ anual.total|pluralize }} en {{ anual.anio }}
+                </span>
+            </span>
+
+            {% if anual.total %}
+
+                <span class="anio-landing-datos">
+                    <span class="anio-dato">
+                        <strong>{{ anual.promedio_diario|floatformat:2 }}</strong>
+                        <span>cagadas al día</span>
+                    </span>
+
+                    <span class="anio-dato">
+                        <strong>{{ anual.dias_activos }}</strong>
+                        <span>día{{ anual.dias_activos|pluralize }} cagando bien chimba</span>
+                    </span>
+
+                    <span class="anio-dato">
+                        <strong>~{{ anual.proyeccion }}</strong>
+                        <span>al cerrar el año</span>
+                    </span>
+                </span>
+
+            {% else %}
+
+                <span class="anio-landing-vacio">
+                    Aún no hay cagadas este año. ¡Estrena el {{ anual.anio }}!
+                </span>
+
+            {% endif %}
+
+        </span>
+
+        <span class="anio-landing-progreso">
+            <span
+                class="anio-barra"
+                style="--progreso: {{ anual.progreso_anio }}%;"
+            ></span>
+
+            <span class="anio-landing-detalle">
+                Día {{ anual.dias_transcurridos }} de {{ anual.dias_del_anio }}
+                · {{ anual.progreso_anio }} % del año
+            </span>
+        </span>
+
+        {% with anterior=anual.anio_anterior %}
+            {% if anterior and anterior.diferencia is not None %}
+
+                <span class="anio-landing-comparacion {% if anterior.diferencia > 0 %}sube{% elif anterior.diferencia < 0 %}baja{% endif %}">
+                    {% if anterior.diferencia > 0 %}
+                        ▲ {{ anterior.diferencia }} % más que en {{ anterior.anio }} a estas alturas
+                    {% elif anterior.diferencia < 0 %}
+                        ▼ {{ anterior.diferencia|cut:"-" }} % menos que en {{ anterior.anio }} a estas alturas
+                    {% else %}
+                        = Igual que en {{ anterior.anio }} a estas alturas
+                    {% endif %}
+                    · entonces llevabas {{ anterior.misma_fecha }}
+                </span>
+
+            {% endif %}
+        {% endwith %}
+    </a>
+
     <section class="shortcuts">
         <a href="{% url 'historial_cagadas' %}" class="shortcut">
             <span class="shortcut-icon">📋</span>

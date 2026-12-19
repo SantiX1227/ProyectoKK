@@ -1,6 +1,6 @@
 /* static/css/landing.css
    ==========================================================================
-   Pantalla de inicio: saludo, botón principal, racha diaria y accesos rápidos.
+   Pantalla de inicio: saludo, botón principal, racha diaria, tu año y accesos rápidos.
    La barra de navegación es global y vive en base.css.
    ========================================================================== */
 
@@ -387,5 +387,209 @@
 
   .racha-landing-titulo strong {
     font-size: 1.7rem;
+  }
+}
+
+
+/* ==========================================================================
+   4. Tu año (entre el hero y los accesos)
+   --------------------------------------------------------------------------
+   Cagadas del año en curso (públicas y privadas), promedio diario y avance
+   del año. Los datos salen de cagadas/anual.py.
+   ========================================================================== */
+
+.anio-landing {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 2rem;
+  padding: 1.75rem 2rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  color: var(--text-main);
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+}
+
+.anio-landing:focus-visible {
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.anio-landing-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.anio-landing-etiqueta {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.anio-landing-flecha {
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+/* Número grande a la izquierda y los tres datos a la derecha */
+.anio-landing-cuerpo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem 2.5rem;
+}
+
+.anio-landing-principal {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.anio-landing-total {
+  font-size: clamp(3.2rem, 9vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.anio-landing-unidad {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.anio-landing-datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  flex: 1;
+  min-width: min(100%, 320px);
+}
+
+.anio-dato {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-alt);
+}
+
+.anio-dato strong {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+}
+
+.anio-dato span {
+  font-size: 0.8rem;
+  line-height: 1.25;
+  color: var(--text-muted);
+}
+
+/* Sin cagadas en el año: va al lado del 0 si cabe y, si no, debajo */
+.anio-landing-vacio {
+  flex: 1 1 260px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Avance del año: la barra se llena con --progreso (0–100 %) */
+.anio-landing-progreso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.anio-barra {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-alt);
+  overflow: hidden;
+}
+
+.anio-barra::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--progreso, 0%);
+  border-radius: inherit;
+  background: var(--gradient-brand);
+}
+
+.anio-landing-detalle {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Comparación con el año anterior a la misma fecha */
+.anio-landing-comparacion {
+  align-self: flex-start;
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-alt);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.anio-landing-comparacion.sube {
+  background-color: var(--success-soft);
+  color: var(--success);
+}
+
+.anio-landing-comparacion.baja {
+  background-color: var(--warning-soft);
+  color: var(--warning);
+}
+
+@media (hover: hover) {
+  .anio-landing:hover {
+    color: var(--text-main);
+    text-decoration: none;
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@media (hover: none) {
+  .anio-landing:active {
+    transform: scale(0.98);
+  }
+}
+
+@media (max-width: 600px) {
+  .anio-landing {
+    margin-top: 1.5rem;
+    padding: 1.4rem 1.25rem;
+  }
+
+  .anio-landing-datos {
+    gap: 0.5rem;
+  }
+
+  .anio-dato {
+    padding: 0.65rem 0.7rem;
+  }
+
+  .anio-dato strong {
+    font-size: 1.15rem;
   }
 }
