@@ -1,6 +1,7 @@
 /* static/css/landing.css
    ==========================================================================
-   Pantalla de inicio: saludo, botón principal, racha diaria, tu año y accesos rápidos.
+   Pantalla de inicio: saludo, botón principal, racha diaria, tu año, un insight
+   y accesos rápidos.
    La barra de navegación es global y vive en base.css.
    ========================================================================== */
 
@@ -593,3 +594,98 @@
     font-size: 1.15rem;
   }
 }
+
+
+/* ==========================================================================
+   5. Un dato tuyo (insight, entre «Tu año» y los accesos)
+   --------------------------------------------------------------------------
+   La primera frase de analytics/insights.py; enlaza a #insights de la
+   analítica. Solo aparece cuando hay alguna.
+   ========================================================================== */
+
+.insight-landing {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 1.1rem 1.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--primary-soft);
+  background:
+    radial-gradient(circle at 100% 0%, var(--primary-soft), transparent 60%),
+    var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-main);
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+}
+
+.insight-landing:focus-visible {
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.insight-landing-icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background-color: var(--surface-alt);
+  font-size: 1.25rem;
+}
+
+.insight-landing-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.insight-landing-etiqueta {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.insight-landing-frase {
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.insight-landing-frase strong {
+  color: var(--primary);
+}
+
+.insight-landing-flecha {
+  margin-left: auto;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+@media (hover: hover) {
+  .insight-landing:hover {
+    color: var(--text-main);
+    text-decoration: none;
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+@media (hover: none) {
+  .insight-landing:active {
+    transform: scale(0.98);
+  }
+}
+
+@media (max-width: 600px) {
+  .insight-landing {
+    padding: 1rem 1.1rem;
+    gap: 0.8rem;
+  }
+}
+

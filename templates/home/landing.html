@@ -147,6 +147,23 @@
         {% endwith %}
     </a>
 
+    {% if insight %}
+        <a
+            href="{% url 'analytics' %}#insights"
+            class="insight-landing"
+            id="insight-landing"
+        >
+            <span class="insight-landing-icono" aria-hidden="true">{{ insight.icono }}</span>
+
+            <span class="insight-landing-texto">
+                <span class="insight-landing-etiqueta">💡 Un dato tuyo</span>
+                <span class="insight-landing-frase">{{ insight.texto }}</span>
+            </span>
+
+            <span class="insight-landing-flecha" aria-hidden="true">›</span>
+        </a>
+    {% endif %}
+
     <section class="shortcuts">
         <a href="{% url 'historial_cagadas' %}" class="shortcut">
             <span class="shortcut-icon">📋</span>

@@ -11,6 +11,8 @@ Reglas que vigilan:
   diferencia es clara; con datos parejos no sale nada.
 - Se elige primero la frase más fuerte de cada familia, como mucho MAXIMO_INSIGHTS.
 - Días y horas según la hora de Bogotá; los nombres de lugares se escapan.
+- La landing muestra solo el primer insight (enlazado a #insights) y nada
+  si todavía no hay ninguno.
 """
 
 from datetime import date, datetime, timedelta
@@ -309,3 +311,50 @@ class InsightsVistaTests(TestCase):
 
         self.assertContains(respuesta, 'class="insights-lista"')
         self.assertContains(respuesta, 'Los <strong>lunes</strong>', html=False)
+
+
+class InsightLandingTests(TestCase):
+
+    def setUp(self):
+
+        self.usuario = crear_usuario('landing_insights')
+        self.client.force_login(self.usuario)
+
+    def test_sin_insights_no_aparece(self):
+
+        crear_cagada(self.usuario, (2026, 12, 7, 8, 0), 5)
+
+        respuesta = self.client.get(reverse('home'))
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertIsNone(respuesta.context['insight'])
+        self.assertNotContains(respuesta, 'insight-landing')
+
+    def test_muestra_el_primero_con_enlace(self):
+
+        for dia in (2, 9, 16, 23, 30):
+            crear_cagada(self.usuario, (2026, 11, dia, 15, 0), 10)
+
+        crear_cagada(self.usuario, (2026, 11, 5, 9, 0), 10)
+
+        respuesta = self.client.get(reverse('home'))
+
+        primero = generar_insights(
+            Cagada.objects.filter(usuario=self.usuario)
+        )['insights'][0]
+
+        self.assertEqual(respuesta.context['insight']['clave'], primero['clave'])
+        self.assertContains(respuesta, 'id="insight-landing"')
+        self.assertContains(respuesta, reverse('analytics') + '#insights')
+        self.assertContains(respuesta, primero['texto'], html=False)
+
+        # Solo una frase en la landing
+        self.assertContains(respuesta, 'class="insight-landing-frase"', count=1)
+
+    def test_la_tarjeta_de_la_analitica_tiene_el_ancla(self):
+
+        crear_cagada(self.usuario, (2026, 12, 7, 8, 0), 5)
+
+        respuesta = self.client.get(reverse('analytics'))
+
+        self.assertContains(respuesta, 'id="insights"')

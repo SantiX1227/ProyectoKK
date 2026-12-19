@@ -8,7 +8,7 @@
 {% endcomment %}
 
 {% if insights.insights %}
-    <section class="card insights" aria-labelledby="insights-titulo">
+    <section id="insights" class="card insights" aria-labelledby="insights-titulo">
         <h2 id="insights-titulo" class="insights-titulo">💡 Lo que dicen tus datos</h2>
 
         <ul class="insights-lista">
@@ -21,7 +21,7 @@
         </ul>
     </section>
 {% elif insights.faltan %}
-    <section class="card insights insights-pocos" aria-labelledby="insights-titulo">
+    <section id="insights" class="card insights insights-pocos" aria-labelledby="insights-titulo">
         <h2 id="insights-titulo" class="insights-titulo">💡 Lo que dicen tus datos</h2>
         <p class="text-muted">
             Registra {{ insights.faltan }} cagada{{ insights.faltan|pluralize }} más y aquí
