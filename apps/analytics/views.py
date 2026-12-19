@@ -15,6 +15,7 @@ from django.db.models.functions import (
 )
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth import get_user_model
+from apps.cagadas.anual import resumen_anual
 from apps.cagadas.models import Cagada
 from apps.ubicaciones.geografia import mayor_distancia
 from apps.cagadas.rachas import (
@@ -94,6 +95,12 @@ def analytics(request):
     # =========================================================
 
     racha = resumen_racha(cagadas)
+
+    # =========================================================
+    # TU AÑO (desde el 1 de enero, públicas y privadas)
+    # =========================================================
+
+    anual = resumen_anual(cagadas)
 
     # =========================================================
     # FASE B - ANÁLISIS TEMPORAL
@@ -852,6 +859,8 @@ def analytics(request):
         # Racha
         'racha': racha,
         'hitos_racha': HITOS_RACHA,
+        # Tu año
+        'anual': anual,
     }
 
     return render(

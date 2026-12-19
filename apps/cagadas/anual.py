@@ -16,6 +16,12 @@ from django.utils import timezone
 from .rachas import dias_con_cagadas
 
 
+# Gráfica mes a mes: márgenes (en % del alto) para que los puntos
+# del mes más alto y de los meses en 0 no queden pegados al borde
+MARGEN_SUPERIOR = 10
+MARGEN_INFERIOR = 8
+
+
 def _misma_fecha_anio_anterior(hoy):
     """El mismo día del año anterior (el 29 de febrero pasa a ser el 28)."""
 
@@ -66,6 +72,80 @@ def _por_mes(cagadas_anio, hoy):
         }
         for mes in range(1, 13)
     ]
+
+
+def _altura(valor, maximo):
+    """
+    Posición vertical (0 = arriba, 100 = abajo) de un valor en la gráfica,
+    dejando los márgenes de arriba y abajo.
+    """
+
+    alto_util = 100 - MARGEN_SUPERIOR - MARGEN_INFERIOR
+
+    proporcion = valor / maximo if maximo else 0
+
+    return round(
+        100 - MARGEN_INFERIOR - proporcion * alto_util,
+        1
+    )
+
+
+def grafica_mensual(por_mes):
+    """
+    Coordenadas de la gráfica de puntos y línea, en % (viewBox 0 0 100 100).
+
+    Cada mes recibe 'x' (centro de su columna) e 'y' (0 arriba, 100 abajo).
+    La línea y el área solo llegan hasta el mes actual: los meses futuros
+    no tienen punto. La línea de promedio es la media de los meses que ya
+    llegaron (incluido el actual, aunque esté a medias).
+    """
+
+    maximo = max(
+        mes['cantidad']
+        for mes in por_mes
+    )
+
+    for posicion, mes in enumerate(por_mes):
+
+        mes['x'] = round(
+            (posicion + 0.5) * 100 / len(por_mes),
+            2
+        )
+
+        mes['y'] = _altura(
+            mes['cantidad'],
+            maximo
+        )
+
+    pasados = [
+        mes
+        for mes in por_mes
+        if not mes['es_futuro']
+    ]
+
+    linea = ' '.join(
+        f"{mes['x']},{mes['y']}"
+        for mes in pasados
+    )
+
+    promedio = sum(
+        mes['cantidad']
+        for mes in pasados
+    ) / len(pasados)
+
+    return {
+        'linea': linea,
+        'area': (
+            f"{pasados[0]['x']},100 "
+            f"{linea} "
+            f"{pasados[-1]['x']},100"
+        ),
+        'promedio': promedio,
+        'y_promedio': _altura(
+            promedio,
+            maximo
+        ),
+    }
 
 
 def _comparacion_anio_anterior(cagadas, hoy, total):
@@ -176,6 +256,7 @@ def resumen_anual(cagadas, hoy=None):
             for mes in por_mes
         ),
         'mes_record': mes_record,
+        'grafica': grafica_mensual(por_mes),
         'anio_anterior': _comparacion_anio_anterior(
             cagadas,
             hoy,

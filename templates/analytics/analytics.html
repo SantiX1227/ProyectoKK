@@ -23,6 +23,7 @@
 
     <nav class="analitica-nav" aria-label="Secciones de la analítica">
         <a href="#resumen">📊 Resumen</a>
+        <a href="#anio">📅 Año</a>
         <a href="#racha">🔥 Racha</a>
         <a href="#tiempo">🕐 Tiempo</a>
         <a href="#categorias">📂 Categorías</a>
@@ -106,6 +107,167 @@
         </div>
 
     </section>
+    {# ===================== TU AÑO ===================== #}
+    <section id="anio" class="analitica-seccion">
+
+        <div class="seccion-cabecera">
+            <span class="seccion-icono">📅</span>
+            <div>
+                <h2>Tu {{ anual.anio }}</h2>
+                <p>Tus cagadas desde el 1 de enero, públicas y privadas.</p>
+            </div>
+        </div>
+
+        <div class="card anio-hero">
+
+            <p class="anio-hero-numero">
+                <strong>{{ anual.total }}</strong>
+                cagada{{ anual.total|pluralize }} en {{ anual.anio }}
+            </p>
+
+            <div class="anio-hero-avance">
+                <span class="barra-pista">
+                    <span
+                        class="barra"
+                        style="--valor: {{ anual.progreso_anio }};"
+                    ></span>
+                </span>
+
+                <p>
+                    Día {{ anual.dias_transcurridos }} de {{ anual.dias_del_anio }}
+                    · {{ anual.progreso_anio }} % del año
+                </p>
+            </div>
+
+            {% with anterior=anual.anio_anterior %}
+                {% if anterior %}
+
+                    <p class="anio-hero-comparacion {% if anterior.diferencia > 0 %}sube{% elif anterior.diferencia < 0 %}baja{% endif %}">
+                        {% if anterior.diferencia is None %}
+                            En {{ anterior.anio }} empezaste a registrar más tarde:
+                            ese año cerraste con {{ anterior.total }}.
+                        {% elif anterior.diferencia > 0 %}
+                            ▲ {{ anterior.diferencia }} % más que en {{ anterior.anio }} a estas alturas
+                            (entonces llevabas {{ anterior.misma_fecha }}; cerraste con {{ anterior.total }}).
+                        {% elif anterior.diferencia < 0 %}
+                            ▼ {{ anterior.diferencia|cut:"-" }} % menos que en {{ anterior.anio }} a estas alturas
+                            (entonces llevabas {{ anterior.misma_fecha }}; cerraste con {{ anterior.total }}).
+                        {% else %}
+                            = Igual que en {{ anterior.anio }} a estas alturas
+                            ({{ anterior.misma_fecha }}; cerraste con {{ anterior.total }}).
+                        {% endif %}
+                    </p>
+
+                {% endif %}
+            {% endwith %}
+
+        </div>
+
+        <div class="grid grid-4 kpi-grid">
+            <div class="stat-card">
+                <p class="stat-label">Promedio diario</p>
+                <p class="stat-value">{{ anual.promedio_diario|floatformat:2 }}</p>
+                <p class="stat-nota">cagadas al día</p>
+            </div>
+
+            <div class="stat-card">
+                <p class="stat-label">Días con cagada</p>
+                <p class="stat-value">{{ anual.dias_activos }}</p>
+                <p class="stat-nota">
+                    {{ anual.porcentaje_dias_activos }} % de los {{ anual.dias_transcurridos }} días
+                </p>
+            </div>
+
+            <div class="stat-card">
+                <p class="stat-label">Al cerrar el año</p>
+                <p class="stat-value">~{{ anual.proyeccion }}</p>
+                <p class="stat-nota">si sigues a este ritmo de mierda</p>
+            </div>
+
+            <div class="stat-card">
+                <p class="stat-label">Mes récord</p>
+                {% if anual.mes_record %}
+                    <p class="stat-value">{{ anual.mes_record.mes|date:"F"|capfirst }}</p>
+                    <p class="stat-nota">
+                        {{ anual.mes_record.cantidad }} cagada{{ anual.mes_record.cantidad|pluralize }}
+                    </p>
+                {% else %}
+                    <p class="stat-value">—</p>
+                    <p class="stat-nota">Sin datos todavía</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 class="card-title mb-2">Mes a mes</h3>
+            <p class="card-subtitulo">
+                <span class="ayuda-raton">Pasa el ratón por un mes para ver el número exacto.</span>
+                <span class="ayuda-tactil">Toca un mes para ver el número exacto.</span>
+            </p>
+
+            {# Línea y área en SVG (se estira al ancho); los puntos son HTML para que sigan redondos #}
+            <div class="linea-meses">
+
+                <svg
+                    class="linea-meses-svg"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                >
+                    <polygon
+                        class="linea-meses-area"
+                        points="{{ anual.grafica.area }}"
+                    />
+                    <line
+                        class="linea-meses-promedio"
+                        x1="0"
+                        x2="100"
+                        y1="{{ anual.grafica.y_promedio|unlocalize }}"
+                        y2="{{ anual.grafica.y_promedio|unlocalize }}"
+                        vector-effect="non-scaling-stroke"
+                    />
+                    <polyline
+                        class="linea-meses-trazo"
+                        points="{{ anual.grafica.linea }}"
+                        vector-effect="non-scaling-stroke"
+                    />
+                </svg>
+
+                <ol class="linea-meses-puntos">
+                    {% for mes in anual.por_mes %}
+                        <li
+                            class="linea-mes{% if mes.es_actual %} es-actual{% endif %}{% if mes.es_futuro %} es-futuro{% endif %}"
+                            tabindex="0"
+                            aria-label="{{ mes.mes|date:'F'|capfirst }}: {% if mes.es_futuro %}aún no ha llegado{% else %}{{ mes.cantidad }} cagada{{ mes.cantidad|pluralize }}{% endif %}"
+                            style="--y: {{ mes.y|unlocalize }};"
+                        >
+                            <span class="linea-mes-plano">
+                                {% if not mes.es_futuro %}
+                                    <span class="linea-mes-punto" aria-hidden="true"></span>
+                                {% endif %}
+
+                                <span class="linea-mes-burbuja" aria-hidden="true">
+                                    <b>{{ mes.mes|date:"F"|capfirst }}</b>
+                                    {% if mes.es_futuro %}Aún no llega{% else %}{{ mes.cantidad }}{% endif %}
+                                </span>
+                            </span>
+
+                            <span class="linea-mes-etiqueta">{{ mes.mes|date:"b"|capfirst }}</span>
+                        </li>
+                    {% endfor %}
+                </ol>
+
+            </div>
+
+            <p class="linea-meses-leyenda">
+                <span class="linea-meses-leyenda-trazo" aria-hidden="true"></span>
+                Promedio mensual: {{ anual.grafica.promedio|floatformat:1 }}
+                cagada{{ anual.grafica.promedio|pluralize }}
+            </p>
+        </div>
+
+    </section>
+
     {# ===================== RACHA DIARIA ===================== #}
     <section id="racha" class="analitica-seccion">
 

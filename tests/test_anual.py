@@ -14,7 +14,11 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.cagadas.anual import resumen_anual
+from apps.cagadas.anual import (
+    MARGEN_INFERIOR,
+    MARGEN_SUPERIOR,
+    resumen_anual,
+)
 from apps.cagadas.models import Cagada
 
 
@@ -197,6 +201,47 @@ class ResumenAnualTests(TestCase):
             date(2026, 11, 1)
         )
 
+    def test_grafica_de_linea_por_mes(self):
+
+        self.crear(date(2026, 1, 10))
+        self.crear(date(2026, 1, 20))
+        self.crear(date(2026, 2, 5))
+
+        resumen = self.resumen(hoy=date(2026, 3, 5))
+        enero, febrero, marzo, abril = resumen['por_mes'][:4]
+
+        # x: centro de cada una de las 12 columnas
+        self.assertEqual(enero['x'], 4.17)
+        self.assertEqual(resumen['por_mes'][11]['x'], 95.83)
+
+        # y: 0 arriba; el máximo y el cero respetan los márgenes
+        self.assertEqual(enero['y'], MARGEN_SUPERIOR)
+        self.assertEqual(marzo['y'], 100 - MARGEN_INFERIOR)
+        self.assertLess(enero['y'], febrero['y'])
+        self.assertLess(febrero['y'], marzo['y'])
+
+        grafica = resumen['grafica']
+
+        # La línea llega hasta el mes actual (marzo): 3 puntos
+        self.assertEqual(
+            grafica['linea'],
+            f"{enero['x']},{enero['y']} {febrero['x']},{febrero['y']} {marzo['x']},{marzo['y']}"
+        )
+        self.assertTrue(grafica['area'].startswith(f"{enero['x']},100 "))
+        self.assertTrue(grafica['area'].endswith(f" {marzo['x']},100"))
+
+        # Promedio de los meses que ya llegaron: 3 cagadas / 3 meses
+        self.assertEqual(grafica['promedio'], 1)
+
+    def test_grafica_sin_cagadas_queda_abajo(self):
+
+        resumen = self.resumen()
+
+        self.assertTrue(
+            all(mes['y'] == 100 - MARGEN_INFERIOR for mes in resumen['por_mes'])
+        )
+        self.assertEqual(resumen['grafica']['promedio'], 0)
+
     # ---------------------------------------------------------
     # Año anterior a la misma fecha
     # ---------------------------------------------------------
@@ -285,3 +330,22 @@ class TarjetaAnioLandingTests(TestCase):
         respuesta = self.client.get(reverse('home'))
 
         self.assertContains(respuesta, 'Aún no hay cagadas este año.')
+
+    def test_la_analitica_tiene_la_seccion_del_año(self):
+
+        # Sin cagadas la analítica muestra su pantalla vacía: hace falta una
+        ahora = timezone.now() - timedelta(hours=1)
+
+        Cagada.objects.create(
+            usuario=self.usuaria,
+            hora_inicio_cagada=ahora,
+            hora_final_cagada=ahora + timedelta(minutes=5),
+            calificacion=3,
+            color='#8B4513',
+        )
+
+        respuesta = self.client.get(reverse('analytics'))
+
+        self.assertContains(respuesta, 'id="anio"')
+        self.assertContains(respuesta, 'href="#anio"')
+        self.assertEqual(len(respuesta.context['anual']['por_mes']), 12)
