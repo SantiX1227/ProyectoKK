@@ -67,11 +67,19 @@ frameworks de frontend) y pensada **primero para el móvil**.
 - En la analítica: racha actual, mejor racha, metas (3, 7, 14, 30, 50, 100 y 365 días),
   % de días activos y rachas pasadas.
 
+### 📅 Tu año
+- Cuántas cagadas llevas en el año (públicas y privadas), tu **promedio diario** desde el
+  1 de enero, los días con al menos una y una **proyección** de cómo cerrarás el año.
+- Comparación con el **año anterior a la misma fecha** (cuando hay datos de ese año).
+- En el inicio, una tarjeta con el total y el avance del año; en la analítica, el detalle
+  con el mes récord y una **gráfica de puntos y línea mes a mes** para ver la tendencia.
+
 ### 📊 Analítica
 - **Indicadores** generales: total, tiempo total, duración y calificación promedio.
 - **Temporal**: por día de la semana y por hora del día.
 - **Por categoría** y **por ubicación**.
-- Gráficos hechos solo con CSS, adaptados a pantallas táctiles.
+- Gráficos hechos con CSS (y un SVG sencillo para la línea mes a mes), sin librerías y
+  adaptados a pantallas táctiles.
 
 ### 🥊 Comparación entre usuarios
 - Duelo cara a cara con otro usuario, **solo con cagadas públicas** de ambos.
@@ -93,8 +101,8 @@ frameworks de frontend) y pensada **primero para el móvil**.
 2. Desde el inicio pulsas **"Registrar cagada"**: inicias el cronómetro y lo terminas al
    acabar. Completas los detalles (ubicación, calificación, categoría…) y decides si es
    visible para otros.
-3. Tus registros alimentan el **historial**, la **analítica**, el **mapa** y tu **racha
-   diaria**, que son privados y cuentan todas tus cagadas.
+3. Tus registros alimentan el **historial**, la **analítica**, el **mapa**, tu **racha
+   diaria** y el **resumen de tu año**, que son privados y cuentan todas tus cagadas.
 4. Las cagadas **públicas** aparecen en el **feed** y son las únicas que se usan en la
    **comparación** con otros usuarios, también las tuyas.
 
@@ -236,6 +244,10 @@ Abre **http://localhost:8000** en el navegador, crea una cuenta y empieza a regi
   sirve automáticamente.
 - **Probarlo desde el móvil en la misma red:** añade la IP de tu ordenador a
   `ALLOWED_HOSTS` y arranca con `python manage.py runserver 0.0.0.0:8000`.
+- **Tests automáticos:** `python manage.py test` ejecuta todos (están en la carpeta
+  `tests/`). Django crea una base de datos temporal (`test_<nombre>`) y la borra al terminar,
+  así que el usuario de PostgreSQL necesita permiso para crear bases de datos
+  (`ALTER USER proyectokk CREATEDB;`).
 
 ---
 
@@ -246,7 +258,7 @@ config/                 Configuración de Django (settings.py, urls.py)
 apps/
   usuarios/             Modelo de usuario, registro, inicio de sesión por correo y perfil
   cagadas/              Registro con cronómetro, historial, detalle, edición, eliminación
-                        y cálculo de rachas (rachas.py)
+                        cálculo de rachas (rachas.py) y resumen del año (anual.py)
   ubicaciones/          Lugares (CRUD), mapa y cálculos geográficos (geografia.py)
   feed/                 Feed público y reacciones
   analytics/            Analítica personal y comparación entre usuarios
@@ -256,6 +268,7 @@ static/
   css/                  Sistema de diseño (base.css) y estilos por sección
   js/                   Cronómetro, reacciones, geolocalización, mapa, avisos y animación
                         de la racha
+tests/                  Tests automáticos (python manage.py test)
 manage.py
 requirements.txt
 ```
@@ -278,11 +291,11 @@ requirements.txt
 ## Estado del proyecto
 
 En desarrollo. Ya funcionan el registro, las ubicaciones, el historial, el feed, la
-analítica, el mapa, la racha diaria y la comparación, con el diseño final adaptado al móvil.
+analítica, el mapa, la racha diaria, el resumen del año y la comparación, con el diseño
+final adaptado al móvil y una batería de tests automáticos.
 
 Próximos pasos:
 
-- [ ] Tests automáticos.
 - [ ] Revisión funcional y de seguridad antes de publicar (servir las librerías del mapa
       desde el propio proyecto, HTTPS, configuración de producción).
 - [ ] Orden y filtros en el historial.
