@@ -127,6 +127,15 @@
   width: 100%;
 }
 
+/* Aviso del cronómetro cuando el servidor no lo deja (lo pinta cagadas.js) */
+.cronometro-aviso {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--danger);
+}
+
 /* Solo se muestran los botones que se pueden usar en cada estado */
 .cronometro-acciones .btn:disabled {
   display: none;

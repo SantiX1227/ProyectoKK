@@ -1,9 +1,11 @@
 // =========================================================
 // CRONÓMETRO DE LA CAGADA (registrar)
-// El estado se guarda en localStorage y se recupera de los
-// campos ocultos, para que no se pierda por un error del
-// formulario, una recarga o el desvío a crear ubicación.
-// Solo se borra al reiniciar o al registrar la cagada.
+// Las horas las apunta el servidor (cagadas/cronometro.py): al pulsar
+// Iniciar, Terminar o Reiniciar se le avisa con fetch y se pinta lo
+// que responde. La página trae el estado guardado (#estado-cronometro),
+// así no se pierde al recargar, si el formulario vuelve con un error
+// o al volver de "Añadir nueva ubicación".
+// Sin JS, o si fetch falla, cada botón envía el formulario a su vista.
 // =========================================================
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -18,9 +20,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const horaInicio = document.getElementById('hora-inicio');
     const horaFinal = document.getElementById('hora-final');
     const temporizador = document.getElementById('temporizador');
-
-    const campoInicio = document.getElementById('id_hora_inicio_cagada');
-    const campoFinal = document.getElementById('id_hora_final_cagada');
+    const aviso = document.getElementById('aviso-cronometro');
+    const datosIniciales = document.getElementById('estado-cronometro');
 
     if (
         !formulario ||
@@ -32,55 +33,47 @@ document.addEventListener('DOMContentLoaded', function () {
         !horaInicio ||
         !horaFinal ||
         !temporizador ||
-        !campoInicio ||
-        !campoFinal
+        !aviso ||
+        !datosIniciales
     ) {
         return;
     }
 
-    // Una clave por usuario, por si varias personas usan el mismo navegador
-    const CLAVE_CRONOMETRO =
-        `proyectokk_cronometro_${formulario.dataset.usuario || 'anonimo'}`;
+    // La versión anterior guardaba las horas en el navegador: se limpian
+    try {
+        localStorage.removeItem(
+            `proyectokk_cronometro_${formulario.dataset.usuario || 'anonimo'}`
+        );
+    } catch (error) {
+        // Almacenamiento bloqueado: no había nada que limpiar
+    }
 
-    let inicioTimestamp = null;
+    let inicioMs = null;
     let intervalo = null;
+    let ocupado = false;
+
+    // Hora del servidor menos la del celular: el temporizador de la
+    // pantalla cuenta con la del servidor aunque el celular vaya mal
+    let desfaseMs = 0;
 
     // ---------------------------------------------------------
-    // Formatos
+    // Pintar
     // ---------------------------------------------------------
 
-    function formatearHora(fecha) {
-        return fecha.toLocaleTimeString('es-CO', {
+    function formatearHora(ms) {
+        return new Date(ms).toLocaleTimeString('es-CO', {
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit',
         });
     }
 
-    function formatearFechaDjango(fecha) {
-        const pad = (n) => String(n).padStart(2, '0');
-        const año = fecha.getFullYear();
-        const mes = pad(fecha.getMonth() + 1);
-        const dia = pad(fecha.getDate());
-        const hora = pad(fecha.getHours());
-        const minuto = pad(fecha.getMinutes());
-        const segundo = pad(fecha.getSeconds());
-
-        // Desfase respecto a UTC (Colombia: -05:00)
-        const desfaseMinutos = -fecha.getTimezoneOffset();
-        const signo = desfaseMinutos >= 0 ? '+' : '-';
-        const desfaseHoras = pad(Math.floor(Math.abs(desfaseMinutos) / 60));
-        const desfaseResto = pad(Math.abs(desfaseMinutos) % 60);
-
-        return `${año}-${mes}-${dia}T${hora}:${minuto}:${segundo}${signo}${desfaseHoras}:${desfaseResto}`;
-    }
-
-    function actualizarTemporizador(referenciaMs = Date.now()) {
-        if (!inicioTimestamp) return;
+    function pintarTiempo(hastaMs) {
+        if (inicioMs === null) return;
 
         const diferencia = Math.max(
             0,
-            Math.floor((referenciaMs - inicioTimestamp) / 1000)
+            Math.floor((hastaMs - inicioMs) / 1000)
         );
         const horas = Math.floor(diferencia / 3600);
         const minutos = Math.floor((diferencia % 3600) / 60);
@@ -97,141 +90,114 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // ---------------------------------------------------------
-    // Almacenamiento en el navegador
-    // (try/catch: en modo privado o con almacenamiento bloqueado
-    // el cronómetro sigue funcionando, solo que sin protección)
-    // ---------------------------------------------------------
-
-    function guardarEstado(inicioMs, finalMs) {
-        try {
-            localStorage.setItem(
-                CLAVE_CRONOMETRO,
-                JSON.stringify({ inicio: inicioMs, final: finalMs })
-            );
-        } catch (error) {
-            console.warn('No se pudo guardar el cronómetro:', error);
-        }
+    function mostrarAviso(texto) {
+        aviso.textContent = texto;
+        aviso.hidden = !texto;
     }
 
-    function leerEstado() {
-        try {
-            const datos = JSON.parse(
-                localStorage.getItem(CLAVE_CRONOMETRO)
-            );
-
-            if (!datos || !Number.isFinite(datos.inicio)) {
-                return null;
-            }
-
-            if (
-                datos.final !== null &&
-                !(Number.isFinite(datos.final) && datos.final > datos.inicio)
-            ) {
-                return null;
-            }
-
-            return datos;
-        } catch (error) {
-            return null;
-        }
-    }
-
-    function borrarEstado() {
-        try {
-            localStorage.removeItem(CLAVE_CRONOMETRO);
-        } catch (error) {
-            console.warn('No se pudo borrar el cronómetro:', error);
-        }
-    }
-
-    // Horas que devolvió el servidor (error del formulario
-    // o vuelta desde "Añadir nueva ubicación")
-    function leerCamposOcultos() {
-        if (!campoInicio.value) return null;
-
-        const inicio = Date.parse(campoInicio.value);
-
-        if (Number.isNaN(inicio)) return null;
-
-        const final = campoFinal.value
-            ? Date.parse(campoFinal.value)
-            : null;
-
-        if (
-            final !== null &&
-            (Number.isNaN(final) || final <= inicio)
-        ) {
-            return null;
-        }
-
-        return { inicio: inicio, final: final };
-    }
-
-    // ---------------------------------------------------------
-    // Estados de la pantalla
-    // ---------------------------------------------------------
-
-    function mostrarSinIniciar() {
-        detenerTemporizador();
-        inicioTimestamp = null;
-
-        campoInicio.value = '';
-        campoFinal.value = '';
-        horaInicio.textContent = '—';
-        horaFinal.textContent = '—';
-        temporizador.textContent = '00:00:00';
-        estado.textContent = 'Sin iniciar';
-
-        btnIniciar.disabled = false;
-        btnTerminar.disabled = true;
-        btnReiniciar.disabled = true;
-        btnRegistrar.disabled = true;
-    }
-
-    function mostrarEnProgreso(inicio) {
-        detenerTemporizador();
-        inicioTimestamp = inicio.getTime();
-
-        campoInicio.value = formatearFechaDjango(inicio);
-        campoFinal.value = '';
-        horaInicio.textContent = formatearHora(inicio);
-        horaFinal.textContent = '—';
-        estado.textContent = 'En progreso';
-
-        btnIniciar.disabled = true;
-        btnTerminar.disabled = false;
-        btnReiniciar.disabled = false;
-        btnRegistrar.disabled = true;
-
-        intervalo = setInterval(actualizarTemporizador, 250);
-        actualizarTemporizador();
-    }
-
-    function mostrarFinalizada(inicio, final) {
-        detenerTemporizador();
-        inicioTimestamp = inicio.getTime();
-
-        campoInicio.value = formatearFechaDjango(inicio);
-        campoFinal.value = formatearFechaDjango(final);
-        horaInicio.textContent = formatearHora(inicio);
-        horaFinal.textContent = formatearHora(final);
-        actualizarTemporizador(final.getTime());
-        estado.textContent = 'Finalizada';
-
-        btnIniciar.disabled = true;
-        btnTerminar.disabled = true;
-        btnReiniciar.disabled = false;
-        btnRegistrar.disabled = false;
-    }
-
+    // datos: {inicio, final, ahora} en ISO (o null), como los da el servidor
     function aplicarEstado(datos) {
-        const inicio = new Date(datos.inicio);
+        detenerTemporizador();
 
-        if (datos.final === null) {
-            mostrarEnProgreso(inicio);
-        } else {
-            mostrarFinalizada(inicio, new Date(datos.final));
+        if (datos.ahora) {
+            desfaseMs = Date.parse(datos.ahora) - Date.now();
+        }
+
+        const inicio = datos.inicio ? Date.parse(datos.inicio) : null;
+        const final = datos.final ? Date.parse(datos.final) : null;
+
+        inicioMs = inicio;
+
+        btnIniciar.disabled = inicio !== null;
+        btnTerminar.disabled = inicio === null || final !== null;
+        btnReiniciar.disabled = inicio === null;
+        btnRegistrar.disabled = final === null;
+
+        if (inicio === null) {
+            horaInicio.textContent = '—';
+            horaFinal.textContent = '—';
+            temporizador.textContent = '00:00:00';
+            estado.textContent = 'Sin iniciar';
+            return;
+        }
+
+        horaInicio.textContent = formatearHora(inicio);
+
+        if (final === null) {
+            horaFinal.textContent = '—';
+            estado.textContent = 'En progreso';
+
+            const pintarAhora = () => pintarTiempo(Date.now() + desfaseMs);
+
+            intervalo = setInterval(pintarAhora, 250);
+            pintarAhora();
+            return;
+        }
+
+        horaFinal.textContent = formatearHora(final);
+        estado.textContent = 'Finalizada';
+        pintarTiempo(final);
+    }
+
+    // ---------------------------------------------------------
+    // Avisar al servidor
+    // ---------------------------------------------------------
+
+    async function avisarServidor(boton) {
+        if (ocupado) return;
+
+        ocupado = true;
+        mostrarAviso('');
+
+        try {
+            const token = formulario.querySelector(
+                'input[name="csrfmiddlewaretoken"]'
+            );
+
+            const respuesta = await fetch(boton.formAction, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRFToken': token ? token.value : '',
+                },
+            });
+
+            let datos = null;
+
+            try {
+                datos = await respuesta.json();
+            } catch (error) {
+                datos = null;
+            }
+
+            // Sin JSON (sesión caducada, error del servidor…): se envía el
+            // formulario de la forma normal y el servidor decide
+            if (!datos) {
+                throw new Error(`Respuesta ${respuesta.status}`);
+            }
+
+            if (!datos.ok) {
+                mostrarAviso(datos.error || 'No se pudo actualizar el cronómetro.');
+                return;
+            }
+
+            aplicarEstado(datos);
+
+        } catch (error) {
+            console.warn('No se pudo avisar al servidor:', error);
+            ocupado = false;
+
+            if (typeof formulario.requestSubmit === 'function') {
+                formulario.requestSubmit(boton);
+            } else {
+                mostrarAviso('No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.');
+            }
+
+            return;
+
+        } finally {
+            ocupado = false;
         }
     }
 
@@ -239,39 +205,30 @@ document.addEventListener('DOMContentLoaded', function () {
     // Botones
     // ---------------------------------------------------------
 
-    btnIniciar.addEventListener('click', function () {
-        const ahora = new Date();
-
-        mostrarEnProgreso(ahora);
-        guardarEstado(ahora.getTime(), null);
+    btnIniciar.addEventListener('click', function (evento) {
+        evento.preventDefault();
+        avisarServidor(btnIniciar);
     });
 
-    btnTerminar.addEventListener('click', function () {
-        if (!inicioTimestamp) return;
-
-        const ahora = new Date();
-
-        mostrarFinalizada(new Date(inicioTimestamp), ahora);
-        guardarEstado(inicioTimestamp, ahora.getTime());
+    btnTerminar.addEventListener('click', function (evento) {
+        evento.preventDefault();
+        avisarServidor(btnTerminar);
     });
 
     // Reiniciar pide confirmación con un modal propio (#modal-reiniciar).
     // Si el navegador no soporta <dialog>, se usa el confirm() de siempre.
     const modalReiniciar = document.getElementById('modal-reiniciar');
 
-    function reiniciar() {
-        borrarEstado();
-        mostrarSinIniciar();
-    }
+    btnReiniciar.addEventListener('click', function (evento) {
+        evento.preventDefault();
 
-    btnReiniciar.addEventListener('click', function () {
         if (!modalReiniciar || typeof modalReiniciar.showModal !== 'function') {
             const confirmar = confirm(
                 '¿Seguro que quieres reiniciar la cagada? Se perderá el tiempo registrado actualmente.'
             );
 
             if (confirmar) {
-                reiniciar();
+                avisarServidor(btnReiniciar);
             }
 
             return;
@@ -286,7 +243,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // (Esc, "Cancelar" o tocar fuera no hacen nada)
         modalReiniciar.addEventListener('close', function () {
             if (modalReiniciar.returnValue === 'reiniciar') {
-                reiniciar();
+                avisarServidor(btnReiniciar);
             }
         });
 
@@ -298,41 +255,23 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Solo el botón "Registrar cagada" borra el estado guardado.
-    // Si el servidor rechaza el formulario, la página vuelve con
-    // las horas en los campos ocultos y se recuperan de ahí.
-    formulario.addEventListener('submit', function (evento) {
-        if (evento.submitter === btnRegistrar) {
-            borrarEstado();
-        }
-    });
-
-    // Al volver con el botón "Atrás" el navegador puede mostrar la
-    // página guardada en memoria: se sincroniza con lo almacenado
+    // Al volver con el botón "Atrás" el navegador puede mostrar la página
+    // guardada en memoria: se recarga para pintar el estado del servidor
     // (evita registrar dos veces la misma cagada)
     window.addEventListener('pageshow', function (evento) {
-        if (!evento.persisted) return;
-
-        const datos = leerEstado();
-
-        if (datos) {
-            aplicarEstado(datos);
-        } else {
-            mostrarSinIniciar();
+        if (evento.persisted) {
+            window.location.reload();
         }
     });
 
     // ---------------------------------------------------------
-    // Al cargar la página: campos ocultos > almacenamiento > vacío
+    // Al cargar la página: el estado que trae el servidor
     // ---------------------------------------------------------
 
-    const datosIniciales = leerCamposOcultos() || leerEstado();
-
-    if (datosIniciales) {
-        aplicarEstado(datosIniciales);
-        guardarEstado(datosIniciales.inicio, datosIniciales.final);
-    } else {
-        mostrarSinIniciar();
+    try {
+        aplicarEstado(JSON.parse(datosIniciales.textContent));
+    } catch (error) {
+        aplicarEstado({ inicio: null, final: null, ahora: null });
     }
 });
 

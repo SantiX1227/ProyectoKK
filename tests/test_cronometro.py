@@ -208,7 +208,8 @@ class VistasCronometroTests(TestCase):
 
     def test_iniciar_usa_la_hora_del_servidor(self):
 
-        antes = timezone.now()
+        # Se guarda redondeada al segundo
+        antes = timezone.now().replace(microsecond=0)
 
         respuesta = self.post('cronometro_iniciar', {
             # Lo que mande el cliente se ignora
@@ -222,13 +223,26 @@ class VistasCronometroTests(TestCase):
 
         self.assertTrue(datos['ok'])
         self.assertTrue(antes <= inicio <= despues)
+        self.assertEqual(inicio.microsecond, 0)
         self.assertEqual(datos['inicio'], inicio.isoformat())
         self.assertIsNone(datos['final'])
         self.assertIsNotNone(datos['ahora'])
 
+    def empezar_hace(self, segundos):
+        """Cronómetro iniciado hace unos segundos (las horas van al segundo)."""
+
+        sesion = self.client.session
+
+        cronometro.iniciar(
+            sesion,
+            timezone.now().replace(microsecond=0) - timedelta(seconds=segundos)
+        )
+
+        sesion.save()
+
     def test_terminar(self):
 
-        self.post('cronometro_iniciar')
+        self.empezar_hace(5)
 
         datos = self.post('cronometro_terminar').json()
 
@@ -237,7 +251,21 @@ class VistasCronometroTests(TestCase):
         self.assertTrue(datos['ok'])
         self.assertIsNotNone(estado['final'])
         self.assertGreater(estado['final'], estado['inicio'])
+        self.assertEqual(estado['final'].microsecond, 0)
         self.assertEqual(datos['final'], estado['final'].isoformat())
+
+    def test_terminar_en_el_mismo_segundo_sigue_en_progreso(self):
+
+        self.post('cronometro_iniciar')
+
+        sesion = self.client.session
+        inicio = cronometro.leer(sesion)['inicio']
+
+        # Se fuerza el mismo segundo del inicio
+        cronometro.terminar(sesion, inicio)
+        sesion.save()
+
+        self.assertIsNone(self.estado()['final'])
 
     def test_terminar_sin_iniciar_da_error(self):
 

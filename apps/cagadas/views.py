@@ -18,9 +18,11 @@ def registrar_cagada(request):
 
     if request.method == 'POST':
 
+        # Las horas las apuntó el servidor al pulsar Iniciar y Terminar
         form = CagadaForm(
             request.POST,
-            usuario=request.user
+            usuario=request.user,
+            horas=cronometro.leer(request.session)
         )
 
         if form.is_valid():
@@ -45,6 +47,9 @@ def registrar_cagada(request):
             if racha_despues > racha_antes:
                 request.session['racha_encendida'] = True
 
+            # Registrada: el cronómetro vuelve a cero para la próxima
+            cronometro.reiniciar(request.session)
+
             messages.success(
                 request,
                 f'Tu cagada quedó registrada.'
@@ -52,12 +57,9 @@ def registrar_cagada(request):
 
             return redirect('home')
 
-        return render(
+        return _pagina_registrar(
             request,
-            'cagadas/registrar.html',
-            {
-                'form': form
-            }
+            form
         )
 
     datos_guardados = request.session.pop(
@@ -89,11 +91,36 @@ def registrar_cagada(request):
             usuario=request.user
         )
 
+    return _pagina_registrar(
+        request,
+        form
+    )
+
+
+def _pagina_registrar(request, form):
+    """
+    Página de registro con el estado del cronómetro que guarda el servidor:
+    `cronometro` (datetimes, para pintar sin JS) y `cronometro_json`
+    (para cagadas.js, con la hora del servidor para corregir el desfase).
+    """
+
+    estado = cronometro.leer(request.session)
+
+    duracion = None
+
+    if estado['final']:
+        duracion = estado['final'] - estado['inicio']
+
     return render(
         request,
         'cagadas/registrar.html',
         {
-            'form': form
+            'form': form,
+            'cronometro': {
+                **estado,
+                'duracion': duracion,
+            },
+            'cronometro_json': cronometro.a_json(estado),
         }
     )
 

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static formato %}
 
 {% block title %}Registrar cagada - Proyecto KK{% endblock %}
 
@@ -27,43 +27,71 @@
     >
         {% csrf_token %}
 
-        {# Horas ocultas que rellena el cronómetro (cagadas.js) #}
-        {{ form.hora_inicio_cagada }}
-        {{ form.hora_final_cagada }}
+        {% comment %}
+            Las horas las apunta el servidor (cagadas/cronometro.py): cagadas.js
+            arranca con este estado y le avisa al pulsar los botones.
+        {% endcomment %}
+        {{ cronometro_json|json_script:"estado-cronometro" }}
 
         <section class="card cronometro">
             <h2 class="cronometro-titulo">⏱️ Cronómetro</h2>
 
             <div class="cronometro-dial">
-                <strong id="temporizador" class="cronometro-tiempo">00:00:00</strong>
-                <span id="estado" class="cronometro-estado">Sin iniciar</span>
+                <strong id="temporizador" class="cronometro-tiempo">{% if cronometro.duracion %}{{ cronometro.duracion|duracion }}{% else %}00:00:00{% endif %}</strong>
+                <span id="estado" class="cronometro-estado">
+                    {% if cronometro.final %}Finalizada{% elif cronometro.inicio %}En progreso{% else %}Sin iniciar{% endif %}
+                </span>
             </div>
 
             <div class="cronometro-horas">
                 <div class="cronometro-hora">
                     <span>Inicio</span>
-                    <strong id="hora-inicio">—</strong>
+                    <strong id="hora-inicio">{{ cronometro.inicio|time:"h:i:s a"|default:"—" }}</strong>
                 </div>
 
                 <div class="cronometro-hora">
                     <span>Final</span>
-                    <strong id="hora-final">—</strong>
+                    <strong id="hora-final">{{ cronometro.final|time:"h:i:s a"|default:"—" }}</strong>
                 </div>
             </div>
 
+            {# Sin JS, cada botón envía el formulario a su vista y se vuelve aquí #}
             <div class="cronometro-acciones">
-                <button type="button" id="btn-iniciar" class="btn btn-primary btn-lg">
+                <button
+                    type="submit"
+                    id="btn-iniciar"
+                    class="btn btn-primary btn-lg"
+                    formaction="{% url 'cronometro_iniciar' %}"
+                    formnovalidate
+                    {% if cronometro.inicio %}disabled{% endif %}
+                >
                     ▶ Iniciar cagada
                 </button>
 
-                <button type="button" id="btn-terminar" class="btn btn-danger btn-lg" disabled>
+                <button
+                    type="submit"
+                    id="btn-terminar"
+                    class="btn btn-danger btn-lg"
+                    formaction="{% url 'cronometro_terminar' %}"
+                    formnovalidate
+                    {% if not cronometro.inicio or cronometro.final %}disabled{% endif %}
+                >
                     ■ Terminar cagada
                 </button>
 
-                <button type="button" id="btn-reiniciar" class="btn btn-ghost" disabled>
+                <button
+                    type="submit"
+                    id="btn-reiniciar"
+                    class="btn btn-ghost"
+                    formaction="{% url 'cronometro_reiniciar' %}"
+                    formnovalidate
+                    {% if not cronometro.inicio %}disabled{% endif %}
+                >
                     ↻ Reiniciar
                 </button>
             </div>
+
+            <p id="aviso-cronometro" class="cronometro-aviso" role="alert" hidden></p>
         </section>
 
         <section class="card detalles-card">
@@ -78,7 +106,7 @@
                     type="submit"
                     id="btn-registrar"
                     class="btn btn-primary btn-lg btn-block"
-                    disabled
+                    {% if not cronometro.final %}disabled{% endif %}
                 >
                     ✓ Registrar cagada
                 </button>

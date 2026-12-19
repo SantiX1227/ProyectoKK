@@ -19,6 +19,12 @@ from django.utils import timezone
 CLAVE_SESION = 'cronometro'
 
 
+def _ahora():
+    """Hora del servidor redondeada al segundo (como las guardaba el cronómetro)."""
+
+    return timezone.now().replace(microsecond=0)
+
+
 def _fecha(texto):
     """datetime con zona a partir de un ISO guardado; None si no vale."""
 
@@ -94,7 +100,7 @@ def iniciar(session, ahora=None):
     if estado['inicio'] is not None:
         return estado
 
-    inicio = ahora or timezone.now()
+    inicio = ahora or _ahora()
 
     _guardar(session, inicio, None)
 
@@ -118,9 +124,9 @@ def terminar(session, ahora=None):
     if estado['final'] is not None:
         return estado
 
-    final = ahora or timezone.now()
+    final = ahora or _ahora()
 
-    # Dos toques en el mismo instante: el final tiene que ser posterior
+    # Dos toques en el mismo segundo: el final tiene que ser posterior
     if final <= estado['inicio']:
         return estado
 

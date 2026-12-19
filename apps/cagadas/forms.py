@@ -8,11 +8,9 @@ from .models import Cagada
 from apps.ubicaciones.models import Ubicacion
 
 
-# Límites para validar las horas que envía el cronómetro
+# Límites de las horas del cronómetro. Las apunta el servidor
+# (cronometro.py), así que no hace falta margen por el reloj del celular.
 DURACION_MAXIMA = timedelta(hours=2)
-
-# Margen por si el reloj del dispositivo va un poco adelantado
-TOLERANCIA_RELOJ = timedelta(minutes=2)
 
 # Tiempo máximo entre terminar la cagada y registrarla
 ANTIGUEDAD_MAXIMA = timedelta(hours=1)
@@ -23,13 +21,16 @@ OPCIONES_CONSISTENCIA = Cagada.CONSISTENCIAS + [('', '🤷 No me fijé')]
 
 class CagadaForm(forms.ModelForm):
 
+    """
+    Registro de una cagada. Las horas NO vienen del formulario: la vista
+    pasa las que apuntó el servidor en la sesión (horas=cronometro.leer(...)).
+    """
+
     class Meta:
         model = Cagada
 
         fields = (
             'ubicacion',
-            'hora_inicio_cagada',
-            'hora_final_cagada',
             'calificacion',
             'categorizacion',
             'consistencia',
@@ -40,8 +41,6 @@ class CagadaForm(forms.ModelForm):
 
         labels = {
             'ubicacion': 'Ubicación',
-            'hora_inicio_cagada': 'Hora de inicio',
-            'hora_final_cagada': 'Hora final',
             'calificacion': 'Calificación',
             'categorizacion': 'Categorización',
             'consistencia': '¿Cómo salió?',
@@ -51,10 +50,6 @@ class CagadaForm(forms.ModelForm):
         }
 
         widgets = {
-            'hora_inicio_cagada': forms.HiddenInput(),
-
-            'hora_final_cagada': forms.HiddenInput(),
-
             'color': forms.TextInput(
                 attrs={
                     'type': 'color'
@@ -82,6 +77,9 @@ class CagadaForm(forms.ModelForm):
 
         usuario = kwargs.pop('usuario', None)
 
+        # {'inicio': datetime o None, 'final': datetime o None}
+        self.horas = kwargs.pop('horas', None) or {}
+
         super().__init__(*args, **kwargs)
 
         self.fields['consistencia'].choices = OPCIONES_CONSISTENCIA
@@ -98,13 +96,8 @@ class CagadaForm(forms.ModelForm):
 
         cleaned_data = super().clean()
 
-        hora_inicio = cleaned_data.get(
-            'hora_inicio_cagada'
-        )
-
-        hora_final = cleaned_data.get(
-            'hora_final_cagada'
-        )
+        hora_inicio = self.horas.get('inicio')
+        hora_final = self.horas.get('final')
 
         if not hora_inicio:
             raise forms.ValidationError(
@@ -123,14 +116,10 @@ class CagadaForm(forms.ModelForm):
 
         ahora = timezone.now()
 
-        if hora_final > ahora + TOLERANCIA_RELOJ:
-            raise forms.ValidationError(
-                'La hora final no puede estar en el futuro.'
-            )
-
         if hora_final - hora_inicio > DURACION_MAXIMA:
             raise forms.ValidationError(
-                'La duración no puede superar las 2 horas.'
+                'La duración no puede superar las 2 horas. '
+                'Reinicia el cronómetro y vuelve a empezar.'
             )
 
         if ahora - hora_final > ANTIGUEDAD_MAXIMA:
@@ -138,6 +127,10 @@ class CagadaForm(forms.ModelForm):
                 'Esta cagada terminó hace demasiado tiempo. '
                 'Reinicia el cronómetro y vuelve a registrarla.'
             )
+
+        # Validadas: pasan a la cagada (no son campos del formulario)
+        self.instance.hora_inicio_cagada = hora_inicio
+        self.instance.hora_final_cagada = hora_final
 
         return cleaned_data
 

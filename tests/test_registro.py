@@ -6,10 +6,13 @@ Se ejecutan con:
     python manage.py test tests.test_registro    (solo estos)
     python manage.py test                         (todos)
 
-Las horas las manda el cronómetro (JavaScript) y se pueden falsear: por eso
-CagadaForm.clean() pone límites (cagadas/forms.py) que estos tests vigilan.
+Las horas las apunta el servidor en la sesión al pulsar Iniciar y Terminar
+(cagadas/cronometro.py): el registro las toma de ahí e ignora las que mande
+el cliente. CagadaForm.clean() pone además límites (cagadas/forms.py) que
+estos tests vigilan; para probarlos, los tests escriben la sesión a mano.
 """
 
+import re
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -17,10 +20,10 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.cagadas import cronometro
 from apps.cagadas.forms import (
     ANTIGUEDAD_MAXIMA,
     DURACION_MAXIMA,
-    TOLERANCIA_RELOJ,
 )
 from apps.cagadas.models import Cagada
 from apps.ubicaciones.models import Ubicacion
@@ -57,17 +60,22 @@ class RegistroTestCase(TestCase):
 
         self.client.force_login(self.usuaria)
 
-    def datos(self, inicio=None, final=None, **cambios):
-        """Datos de una cagada válida: 5 minutos que terminaron hace 1 minuto."""
+    def poner_cronometro(self, inicio, final):
+        """Escribe en la sesión las horas que apuntaría el servidor."""
 
-        ahora = timezone.now()
+        sesion = self.client.session
 
-        final = final or ahora - timedelta(minutes=1)
-        inicio = inicio or final - timedelta(minutes=5)
+        sesion[cronometro.CLAVE_SESION] = {
+            'inicio': inicio.isoformat() if inicio else None,
+            'final': final.isoformat() if final else None,
+        }
+
+        sesion.save()
+
+    def datos(self, **cambios):
+        """Datos válidos del formulario (sin horas: no vienen del cliente)."""
 
         datos = {
-            'hora_inicio_cagada': inicio.isoformat(),
-            'hora_final_cagada': final.isoformat(),
             'calificacion': '4.5',
             'categorizacion': '1',
             'color': '#8B4513',
@@ -78,11 +86,20 @@ class RegistroTestCase(TestCase):
 
         return datos
 
-    def registrar(self, **kwargs):
+    def registrar(self, inicio=None, final=None, **cambios):
+        """
+        Registra una cagada con el cronómetro de la sesión. Por defecto,
+        5 minutos que terminaron hace 1 minuto.
+        """
+
+        final = final or timezone.now() - timedelta(minutes=1)
+        inicio = inicio or final - timedelta(minutes=5)
+
+        self.poner_cronometro(inicio, final)
 
         return self.client.post(
             reverse('registrar_cagada'),
-            self.datos(**kwargs)
+            self.datos(**cambios)
         )
 
     def errores(self, respuesta):
@@ -149,13 +166,19 @@ class RegistroValidoTests(RegistroTestCase):
 
         self.assertEqual(Cagada.objects.get().ubicacion, propia)
 
-    def test_un_reloj_un_poco_adelantado_se_acepta(self):
+    def test_registrar_pone_el_cronometro_a_cero(self):
 
-        final = timezone.now() + TOLERANCIA_RELOJ - timedelta(seconds=30)
+        self.registrar()
 
-        self.registrar(final=final)
+        self.assertNotIn(cronometro.CLAVE_SESION, self.client.session)
 
-        self.assertEqual(Cagada.objects.count(), 1)
+    def test_un_error_no_borra_el_cronometro(self):
+
+        self.registrar(color='rojo')
+
+        self.assertIsNotNone(
+            cronometro.leer(self.client.session)['final']
+        )
 
 
 # =========================================================
@@ -164,12 +187,54 @@ class RegistroValidoTests(RegistroTestCase):
 
 class RegistroHorasTests(RegistroTestCase):
 
+    def test_las_horas_son_las_del_servidor(self):
+
+        final = timezone.now() - timedelta(minutes=2)
+        inicio = final - timedelta(minutes=7)
+
+        # Horas falsas en el POST: se ignoran
+        respuesta = self.registrar(
+            inicio=inicio,
+            final=final,
+            hora_inicio_cagada='2020-01-01T08:00:00-05:00',
+            hora_final_cagada='2020-01-01T08:01:00-05:00',
+        )
+
+        self.assertRedirects(
+            respuesta,
+            reverse('home'),
+            fetch_redirect_response=False
+        )
+
+        cagada = Cagada.objects.get()
+
+        self.assertEqual(cagada.hora_inicio_cagada, inicio)
+        self.assertEqual(cagada.hora_final_cagada, final)
+        self.assertEqual(cagada.duracion, timedelta(minutes=7))
+
     def test_sin_iniciar_el_cronometro(self):
 
-        datos = self.datos()
-        datos['hora_inicio_cagada'] = ''
+        respuesta = self.client.post(
+            reverse('registrar_cagada'),
+            self.datos()
+        )
 
-        respuesta = self.client.post(reverse('registrar_cagada'), datos)
+        self.assertRechazada(
+            respuesta,
+            'Debes iniciar la cagada antes de registrarla.'
+        )
+
+    def test_sin_iniciar_aunque_el_cliente_mande_horas(self):
+
+        ahora = timezone.now()
+
+        respuesta = self.client.post(
+            reverse('registrar_cagada'),
+            self.datos(
+                hora_inicio_cagada=(ahora - timedelta(minutes=6)).isoformat(),
+                hora_final_cagada=(ahora - timedelta(minutes=1)).isoformat(),
+            )
+        )
 
         self.assertRechazada(
             respuesta,
@@ -178,17 +243,19 @@ class RegistroHorasTests(RegistroTestCase):
 
     def test_sin_terminar_el_cronometro(self):
 
-        datos = self.datos()
-        datos['hora_final_cagada'] = ''
+        self.poner_cronometro(timezone.now() - timedelta(minutes=3), None)
 
-        respuesta = self.client.post(reverse('registrar_cagada'), datos)
+        respuesta = self.client.post(
+            reverse('registrar_cagada'),
+            self.datos()
+        )
 
         self.assertRechazada(
             respuesta,
             'Debes terminar la cagada antes de registrarla.'
         )
 
-    def test_la_final_antes_que_el_inicio(self):
+    def test_horas_imposibles_en_la_sesion_cuentan_como_sin_iniciar(self):
 
         final = timezone.now() - timedelta(minutes=10)
 
@@ -199,18 +266,7 @@ class RegistroHorasTests(RegistroTestCase):
 
         self.assertRechazada(
             respuesta,
-            'La hora final debe ser posterior a la hora de inicio.'
-        )
-
-    def test_hora_final_en_el_futuro(self):
-
-        final = timezone.now() + TOLERANCIA_RELOJ + timedelta(minutes=5)
-
-        respuesta = self.registrar(final=final)
-
-        self.assertRechazada(
-            respuesta,
-            'La hora final no puede estar en el futuro.'
+            'Debes iniciar la cagada antes de registrarla.'
         )
 
     def test_mas_de_dos_horas(self):
@@ -224,7 +280,8 @@ class RegistroHorasTests(RegistroTestCase):
 
         self.assertRechazada(
             respuesta,
-            'La duración no puede superar las 2 horas.'
+            'La duración no puede superar las 2 horas. '
+            'Reinicia el cronómetro y vuelve a empezar.'
         )
 
     def test_registrada_demasiado_tarde(self):
@@ -240,6 +297,102 @@ class RegistroHorasTests(RegistroTestCase):
                 for error in self.errores(respuesta)
             )
         )
+
+
+# =========================================================
+# Página de registro: arranca con el estado del servidor
+# =========================================================
+
+class PaginaRegistroTests(RegistroTestCase):
+
+    def ver(self):
+
+        return self.client.get(reverse('registrar_cagada'))
+
+    def deshabilitado(self, html, boton):
+        """True si el botón con ese id lleva el atributo disabled."""
+
+        etiqueta = re.search(
+            rf'<button[^>]*id="{boton}"[^>]*>',
+            html,
+            re.S
+        )
+
+        return bool(re.search(r'\sdisabled[\s>]', etiqueta.group(0)))
+
+    def test_sin_iniciar(self):
+
+        respuesta = self.ver()
+        html = respuesta.content.decode()
+
+        self.assertContains(respuesta, 'id="estado-cronometro"')
+        # Ningún comentario de plantilla se cuela como texto
+        self.assertNotContains(respuesta, '{#')
+        self.assertContains(respuesta, 'Sin iniciar')
+        self.assertFalse(self.deshabilitado(html, 'btn-iniciar'))
+        self.assertTrue(self.deshabilitado(html, 'btn-terminar'))
+        self.assertTrue(self.deshabilitado(html, 'btn-reiniciar'))
+        self.assertTrue(self.deshabilitado(html, 'btn-registrar'))
+
+    def test_en_progreso(self):
+
+        self.poner_cronometro(timezone.now() - timedelta(minutes=2), None)
+
+        respuesta = self.ver()
+        html = respuesta.content.decode()
+
+        self.assertContains(respuesta, 'En progreso')
+        self.assertTrue(self.deshabilitado(html, 'btn-iniciar'))
+        self.assertFalse(self.deshabilitado(html, 'btn-terminar'))
+        self.assertFalse(self.deshabilitado(html, 'btn-reiniciar'))
+        self.assertTrue(self.deshabilitado(html, 'btn-registrar'))
+
+    def test_finalizada(self):
+
+        final = timezone.now() - timedelta(minutes=1)
+
+        self.poner_cronometro(final - timedelta(minutes=4, seconds=12), final)
+
+        respuesta = self.ver()
+        html = respuesta.content.decode()
+
+        self.assertContains(respuesta, 'Finalizada')
+        self.assertContains(respuesta, '4 min 12 s')
+        self.assertTrue(self.deshabilitado(html, 'btn-iniciar'))
+        self.assertTrue(self.deshabilitado(html, 'btn-terminar'))
+        self.assertFalse(self.deshabilitado(html, 'btn-reiniciar'))
+        self.assertFalse(self.deshabilitado(html, 'btn-registrar'))
+
+    def test_el_estado_para_el_js_lleva_las_horas_del_servidor(self):
+
+        inicio = timezone.now() - timedelta(minutes=2)
+
+        self.poner_cronometro(inicio, None)
+
+        respuesta = self.ver()
+
+        self.assertContains(respuesta, inicio.isoformat())
+        self.assertContains(respuesta, '"ahora"')
+
+    def test_ya_no_hay_campos_de_hora_en_el_formulario(self):
+
+        respuesta = self.ver()
+
+        self.assertNotContains(respuesta, 'name="hora_inicio_cagada"')
+        self.assertNotContains(respuesta, 'name="hora_final_cagada"')
+
+    def test_los_botones_sin_js_van_a_su_vista(self):
+
+        respuesta = self.ver()
+
+        for nombre in (
+            'cronometro_iniciar',
+            'cronometro_terminar',
+            'cronometro_reiniciar',
+        ):
+
+            with self.subTest(vista=nombre):
+                self.assertContains(respuesta, f'formaction="{reverse(nombre)}"')
 
 
 # =========================================================
