@@ -1,0 +1,124 @@
+/* static/css/salud.css
+   ==========================================================================
+   Página «Salud»: referencias de una persona sana y comparación con las
+   cagadas del usuario.
+   --------------------------------------------------------------------------
+   1. Aviso «no es consejo médico»
+   2. Lo normal (tarjetas de referencia)
+   3. Fuentes
+
+   Usa los componentes globales de base.css (page, card, alert, section…).
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. Aviso «no es consejo médico»
+   ========================================================================== */
+
+.salud-aviso {
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.salud-aviso > span {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+
+/* ==========================================================================
+   2. Lo normal (tarjetas de referencia)
+   ========================================================================== */
+
+.salud-normales {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.salud-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem;
+}
+
+.salud-tarjeta-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.salud-tarjeta-icono {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.15rem;
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.salud-tarjeta h3 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.salud-tarjeta-valor {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+}
+
+.salud-tarjeta-texto {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+
+/* ==========================================================================
+   3. Fuentes
+   ========================================================================== */
+
+.salud-fuentes {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.salud-fuentes h2 {
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.salud-fuentes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-left: 1.1rem;
+}
+
+.salud-fuentes a {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .salud-fuentes a:hover {
+    color: var(--primary);
+  }
+}
+
+.salud-fuentes a:active {
+  color: var(--primary);
+}

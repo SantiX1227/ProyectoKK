@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Salud - Proyecto KK{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/salud.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="page">
+
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">Salud</h1>
+            <p class="page-subtitle">
+                Cómo es lo normal para una persona sana y cómo vas tú.
+            </p>
+        </div>
+    </header>
+
+    <div class="alert alert-info salud-aviso" role="note">
+        <span aria-hidden="true">🩺</span>
+        <p>
+            <strong>Orientativo, no es consejo médico.</strong>
+            Si algo te preocupa o cambia de golpe, consulta a un médico.
+        </p>
+    </div>
+
+    <section id="normal" class="section" aria-labelledby="titulo-normal">
+        <h2 id="titulo-normal" class="section-title">
+            <span aria-hidden="true">📖</span> Lo normal
+        </h2>
+
+        <div class="salud-normales">
+            {% for tarjeta in tarjetas %}
+                <article class="card salud-tarjeta" id="normal-{{ tarjeta.clave }}">
+                    <div class="salud-tarjeta-cabecera">
+                        <span class="salud-tarjeta-icono" aria-hidden="true">{{ tarjeta.icono }}</span>
+                        <h3>{{ tarjeta.titulo }}</h3>
+                    </div>
+
+                    <p class="salud-tarjeta-valor">{{ tarjeta.valor }}</p>
+                    <p class="salud-tarjeta-texto">{{ tarjeta.texto }}</p>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <footer class="salud-fuentes">
+        <h2>Fuentes</h2>
+
+        <ul>
+            {% for nombre, url in fuentes %}
+                <li>
+                    <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ nombre }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    </footer>
+
+</main>
+{% endblock %}

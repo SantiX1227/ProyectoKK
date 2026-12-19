@@ -92,6 +92,7 @@ class SinSesionTests(TestCase):
             reverse('detalle_cagada_publica', args=[self.cagada.id]),
             reverse('analytics'),
             reverse('analytics-comparacion', args=[self.duena.id]),
+            reverse('salud'),
             reverse('perfil'),
             reverse('cambiar_contrasena'),
             reverse('eliminar_cuenta'),

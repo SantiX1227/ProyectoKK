@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.feed",
     "apps.analytics",
+    "apps.salud",
 ]
 
 MIDDLEWARE = [

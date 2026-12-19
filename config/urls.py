@@ -28,6 +28,7 @@ urlpatterns = [
     path('', include('apps.ubicaciones.urls')),
     path('feed/', include('apps.feed.urls')),
     path('analytics/', include('apps.analytics.urls')),
+    path('salud/', include('apps.salud.urls')),
 ]
 
 
