@@ -36,8 +36,8 @@ from apps.ubicaciones.models import Ubicacion
 
 BOGOTA = ZoneInfo('America/Bogota')
 
-# 9 de la analítica (con la evolución) + racha, «Tu año» y la lista de rivales (antes del refactor: 28)
-MAXIMO_CONSULTAS = 15
+# 10 de la analítica (con la evolución y los insights) + racha, «Tu año» y la lista de rivales (antes del refactor: 28)
+MAXIMO_CONSULTAS = 16
 
 
 def crear_usuario(nombre, activo=True):

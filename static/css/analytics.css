@@ -15,6 +15,7 @@
    11. Racha diaria
    12. Tu año
    13. Evolución
+   14. Insights automáticos
 
    Los gráficos son solo CSS: cada barra recibe su tamaño con
    style="--valor: 0–100" (porcentaje calculado en la plantilla con widthratio).
@@ -1541,5 +1542,77 @@
   .evolucion-barra-fila:hover .evolucion-barra-detalle {
     display: flex;
   }
+}
+
+
+/* ==========================================================================
+   14. Insights automáticos
+   --------------------------------------------------------------------------
+   Datos de analytics/insights.py. Tarjeta arriba de la analítica, bajo la
+   navegación de secciones.
+   ========================================================================== */
+
+.insights {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 2rem;
+  border-color: var(--primary-soft);
+  background:
+    radial-gradient(circle at 100% 0%, var(--primary-soft), transparent 55%),
+    var(--surface);
+}
+
+.insights-titulo {
+  margin-bottom: 0.9rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+/* Hasta 4 frases: 2 columnas (2 + 2) y una sola en el celular */
+.insights-lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+}
+
+@media (max-width: 700px) {
+  .insights-lista {
+    grid-template-columns: 1fr;
+  }
+}
+
+.insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-alt);
+  line-height: 1.45;
+}
+
+.insight-icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background-color: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-size: 1.05rem;
+}
+
+.insight p {
+  font-size: 0.92rem;
+}
+
+.insight strong {
+  color: var(--primary);
+}
+
+.insights-pocos p {
+  font-size: 0.92rem;
 }
 

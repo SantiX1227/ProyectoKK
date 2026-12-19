@@ -10,6 +10,7 @@ from apps.cagadas.rachas import (
 
 from . import services
 from .evolucion import evolucion
+from .insights import generar_insights
 
 
 Usuario = get_user_model()
@@ -44,6 +45,9 @@ def analytics(request):
     )
 
     contexto = {
+        # Frases automáticas con lo más llamativo (arriba de todo)
+        'insights': generar_insights(cagadas),
+
         # Fase A (la más usada es la misma que la más frecuente de las fases C y D)
         'resumen': resumen,
         'categoria_mas_usada': categorias['categoria_mas_frecuente_nombre'],
