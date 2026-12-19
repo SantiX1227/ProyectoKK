@@ -3,6 +3,7 @@ from datetime import timedelta
 from django import forms
 from django.utils import timezone
 
+from .colores import FAMILIAS_COLOR
 from .models import Cagada
 from apps.ubicaciones.models import Ubicacion
 
@@ -190,3 +191,48 @@ class EditarCagadaForm(forms.ModelForm):
                     usuario=usuario
                 )
             )
+
+class HistorialFiltroForm(forms.Form):
+
+    """Filtros del historial (GET). Un valor no válido se ignora, no da error."""
+
+    VISIBILIDADES = [
+        ('', 'Todas'),
+        ('publicas', '🌍 Públicas'),
+        ('privadas', '🔒 Privadas'),
+    ]
+
+    buscar = forms.CharField(
+        required=False,
+        max_length=100,
+        label='Buscar',
+        widget=forms.TextInput(
+            attrs={
+                'type': 'search',
+                'placeholder': 'Observaciones o lugar',
+            }
+        )
+    )
+
+    categoria = forms.TypedChoiceField(
+        required=False,
+        label='Categoría',
+        choices=[('', 'Todas')] + Cagada.CATEGORIAS,
+        coerce=int,
+        empty_value=None
+    )
+
+    color = forms.ChoiceField(
+        required=False,
+        label='Color',
+        choices=[('', 'Todos')] + [
+            (valor, nombre)
+            for valor, (nombre, _) in FAMILIAS_COLOR.items()
+        ]
+    )
+
+    visibilidad = forms.ChoiceField(
+        required=False,
+        label='Visibilidad',
+        choices=VISIBILIDADES
+    )

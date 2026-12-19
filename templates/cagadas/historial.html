@@ -14,9 +14,12 @@
         <div>
             <h1 class="page-title">Historial</h1>
             <p class="page-subtitle">
-                {% if cagadas %}
-                    {{ cagadas|length }} cagada{{ cagadas|length|pluralize }}
-                    registrada{{ cagadas|length|pluralize }}
+                {% if filtros_activos %}
+                    {{ cagadas|length }} de {{ total_cagadas }}
+                    cagada{{ total_cagadas|pluralize }}
+                {% elif total_cagadas %}
+                    {{ total_cagadas }} cagada{{ total_cagadas|pluralize }}
+                    registrada{{ total_cagadas|pluralize }}
                 {% else %}
                     Aquí aparecerán tus cagadas
                 {% endif %}
@@ -29,6 +32,51 @@
             </a>
         </div>
     </header>
+
+    {% if total_cagadas %}
+        <form method="GET" class="historial-herramientas">
+            <details class="card historial-filtros"{% if filtros_activos %} open{% endif %}>
+                <summary>
+                    🔎 Filtros
+                    {% if filtros_activos %}
+                        <span class="badge badge-primary">{{ filtros_activos }} activo{{ filtros_activos|pluralize }}</span>
+                    {% endif %}
+                </summary>
+
+                <div class="historial-filtros-campos">
+                    {% for campo in filtro_form %}
+                        <div class="form-group">
+                            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                            {{ campo }}
+                        </div>
+                    {% endfor %}
+                </div>
+            </details>
+
+            <div class="historial-orden">
+                <div class="form-group">
+                    <label for="orden">Ordenar por</label>
+                    <select name="orden" id="orden">
+                        {% for valor, texto in opciones_orden %}
+                            <option value="{{ valor }}"{% if valor == orden %} selected{% endif %}>
+                                {{ texto }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-secondary btn-sm">
+                    Aplicar
+                </button>
+
+                {% if filtros_activos %}
+                    <a href="{% url 'historial_cagadas' %}?orden={{ orden }}" class="btn btn-ghost btn-sm">
+                        Quitar filtros
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    {% endif %}
 
     {% if cagadas %}
         <div class="grid grid-auto">
@@ -83,6 +131,16 @@
                     </div>
                 </article>
             {% endfor %}
+        </div>
+    {% elif total_cagadas %}
+        <div class="empty-state">
+            <div class="empty-state-icon">🔎</div>
+            <h3>Nada con esos filtros</h3>
+            <p>Prueba con otros valores o quita los filtros.</p>
+
+            <a href="{% url 'historial_cagadas' %}?orden={{ orden }}" class="btn btn-primary">
+                Quitar filtros
+            </a>
         </div>
     {% else %}
         <div class="empty-state">

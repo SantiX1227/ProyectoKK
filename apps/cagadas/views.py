@@ -1,9 +1,11 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db.models import F, Q
 from apps.core.templatetags.formato import duracion as formatear_duracion
 from django.shortcuts import render, redirect, get_object_or_404
 
-from .forms import CagadaForm, EditarCagadaForm
+from .colores import familia_color
+from .forms import CagadaForm, EditarCagadaForm, HistorialFiltroForm
 from .models import Cagada
 from .rachas import resumen_racha
 
@@ -92,22 +94,106 @@ def registrar_cagada(request):
         }
     )
 
+# Órdenes del historial: valor de ?orden= → (texto del selector, orden de la consulta).
+# El segundo criterio desempata con la más reciente.
+ORDENES_HISTORIAL = {
+    'recientes': (
+        'Más recientes primero',
+        [F('hora_inicio_cagada').desc(), F('id').desc()]
+    ),
+    'antiguas': (
+        'Más antiguas primero',
+        [F('hora_inicio_cagada').asc(), F('id').asc()]
+    ),
+    'largas': (
+        'Más largas primero',
+        [F('duracion').desc(nulls_last=True), F('hora_inicio_cagada').desc()]
+    ),
+    'mejor_nota': (
+        'Mejor nota primero',
+        [F('calificacion').desc(), F('hora_inicio_cagada').desc()]
+    ),
+}
+
+ORDEN_HISTORIAL_POR_DEFECTO = 'recientes'
+
+
 @login_required
 def historial_cagadas(request):
 
-    cagadas = Cagada.objects.filter(
+    orden = request.GET.get(
+        'orden',
+        ORDEN_HISTORIAL_POR_DEFECTO
+    )
+
+    # Un valor desconocido (URL escrita a mano) vuelve al orden por defecto
+    if orden not in ORDENES_HISTORIAL:
+        orden = ORDEN_HISTORIAL_POR_DEFECTO
+
+    todas = Cagada.objects.filter(
         usuario=request.user
-    ).select_related(
+    )
+
+    cagadas = todas.select_related(
         'ubicacion'
     ).order_by(
-        '-hora_inicio_cagada'
+        *ORDENES_HISTORIAL[orden][1]
     )
+
+    # Filtros: los campos no válidos no aparecen en cleaned_data y se ignoran
+    filtro_form = HistorialFiltroForm(request.GET)
+    filtro_form.is_valid()
+    filtros = filtro_form.cleaned_data
+
+    if filtros.get('buscar'):
+        cagadas = cagadas.filter(
+            Q(observaciones__icontains=filtros['buscar'])
+            | Q(ubicacion__nombre__icontains=filtros['buscar'])
+        )
+
+    if filtros.get('categoria'):
+        cagadas = cagadas.filter(
+            categorizacion=filtros['categoria']
+        )
+
+    if filtros.get('visibilidad'):
+        cagadas = cagadas.filter(
+            visible_para_otros=(filtros['visibilidad'] == 'publicas')
+        )
+
+    # La familia de color se calcula en Python (el color es libre, #RRGGBB)
+    if filtros.get('color'):
+        ids_color = [
+            id_cagada
+            for id_cagada, color in cagadas.values_list('id', 'color')
+            if familia_color(color) == filtros['color']
+        ]
+
+        cagadas = cagadas.filter(
+            id__in=ids_color
+        )
+
+    filtros_activos = sum(
+        1
+        for campo in ('buscar', 'categoria', 'color', 'visibilidad')
+        if filtros.get(campo)
+    )
+
+    opciones_orden = [
+        (valor, texto)
+        for valor, (texto, _) in ORDENES_HISTORIAL.items()
+    ]
 
     return render(
         request,
         'cagadas/historial.html',
         {
-            'cagadas': cagadas
+            'cagadas': cagadas,
+            'total_cagadas': todas.count(),
+            'orden': orden,
+            'opciones_orden': opciones_orden,
+            'filtro_form': filtro_form,
+            'filtros_activos': filtros_activos,
         }
     )
 

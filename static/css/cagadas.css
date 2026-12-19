@@ -244,6 +244,71 @@
    4. Historial
    ========================================================================== */
 
+/* Filtros (desplegable) y orden sobre la lista; un solo formulario GET */
+.historial-herramientas {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.historial-filtros {
+  padding: 0;
+}
+
+.historial-filtros summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.9rem 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.historial-filtros summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Flecha que gira al abrir */
+.historial-filtros summary::after {
+  content: "▾";
+  margin-left: auto;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.historial-filtros[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.historial-filtros-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0 1rem;
+  padding: 0 1.25rem 0.25rem;
+}
+
+/* Selector de orden con los botones al lado */
+.historial-orden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.historial-orden .form-group {
+  flex: 1 1 14rem;
+  max-width: 20rem;
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .historial-filtros summary::after {
+    transition: none;
+  }
+}
+
 .cagada-card {
   position: relative;
   display: flex;
