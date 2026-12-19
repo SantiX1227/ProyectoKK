@@ -45,7 +45,7 @@
 
         <section class="profile-section">
             <h3>Editar información</h3>
-            <form method="POST" enctype="multipart/form-data">
+            <form method="POST" enctype="multipart/form-data" data-sin-recargar>
                 {% csrf_token %}
                 <div class="django-as-p">
                     {{ form.as_p }}
@@ -83,4 +83,9 @@
         </div>
     </div>
 </main>
+{% endblock %}
+
+
+{% block extra_js %}
+    <script src="{% static 'js/usuarios.js' %}" defer></script>
 {% endblock %}

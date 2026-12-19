@@ -7,16 +7,21 @@ Se ejecutan con:
     python manage.py test                         (todos)
 """
 
+import shutil
+import tempfile
 from datetime import timedelta
+from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.cagadas.models import Cagada
 from apps.ubicaciones.models import Ubicacion
+from PIL import Image
 
 
 CLAVE = 'clave-de-prueba-123'
@@ -446,6 +451,141 @@ class ContrasenaTests(TestCase):
             fetch_redirect_response=False
         )
         self.assertEqual(len(mail.outbox), 0)
+
+
+# =========================================================
+# Registro y perfil sin recargar (usuarios.js los envía con fetch)
+# =========================================================
+
+def foto_de_prueba():
+    """Un PNG pequeño de verdad (ImageField lo valida con Pillow)."""
+
+    imagen = BytesIO()
+    Image.new('RGB', (10, 10), '#8B4513').save(imagen, 'PNG')
+
+    return SimpleUploadedFile(
+        'foto.png',
+        imagen.getvalue(),
+        content_type='image/png'
+    )
+
+
+# Las fotos de estos tests van a una carpeta temporal, no a media/
+MEDIA_TEMPORAL = tempfile.mkdtemp()
+
+
+@override_settings(MEDIA_ROOT=MEDIA_TEMPORAL)
+class RegistroYPerfilSinRecargarTests(TestCase):
+
+    @classmethod
+    def tearDownClass(cls):
+
+        super().tearDownClass()
+        shutil.rmtree(MEDIA_TEMPORAL, ignore_errors=True)
+
+    def registrarse(self, **cambios):
+
+        datos = {
+            'username': 'nueva',
+            'email': 'nueva@example.com',
+            'password1': CLAVE_NUEVA,
+            'password2': CLAVE_NUEVA,
+            'foto': foto_de_prueba(),
+        }
+
+        datos.update(cambios)
+
+        return self.client.post(
+            reverse('registro'),
+            datos,
+            HTTP_ACCEPT='application/json'
+        )
+
+    def test_registro_con_errores_responde_cada_campo(self):
+
+        crear_usuario('nueva')
+
+        respuesta = self.registrarse(
+            username='otra',
+            password2='no-coincide-789'
+        )
+
+        self.assertEqual(respuesta.status_code, 400)
+
+        errores = respuesta.json()['errores']
+
+        self.assertIn('email', errores)
+        self.assertIn('password2', errores)
+        self.assertEqual(Usuario.objects.count(), 1)
+
+    def test_registro_correcto_con_foto(self):
+
+        respuesta = self.registrarse()
+
+        self.assertEqual(
+            respuesta.json(),
+            {
+                'ok': True,
+                'redirect': reverse('home'),
+            }
+        )
+        self.assertTrue(sesion_iniciada(self.client))
+
+        nueva = Usuario.objects.get(email='nueva@example.com')
+        self.assertTrue(nueva.foto.name.endswith('.png'))
+
+        # El aviso de bienvenida espera en la página a la que se va
+        inicio = self.client.get(reverse('home'))
+        self.assertContains(inicio, 'Te damos la bienvenida')
+
+    def test_perfil_con_errores_no_guarda(self):
+
+        usuaria = crear_usuario('usuaria')
+        crear_usuario('otra')
+        self.client.force_login(usuaria)
+
+        respuesta = self.client.post(
+            reverse('perfil'),
+            {
+                'username': 'usuaria',
+                'email': 'OTRA@example.com',
+            },
+            HTTP_ACCEPT='application/json'
+        )
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn('email', respuesta.json()['errores'])
+
+        usuaria.refresh_from_db()
+        self.assertEqual(usuaria.email, 'usuaria@example.com')
+
+    def test_perfil_correcto_con_foto(self):
+
+        usuaria = crear_usuario('usuaria')
+        self.client.force_login(usuaria)
+
+        respuesta = self.client.post(
+            reverse('perfil'),
+            {
+                'username': 'usuaria',
+                'email': 'usuaria@example.com',
+                'first_name': 'Ana',
+                'foto': foto_de_prueba(),
+            },
+            HTTP_ACCEPT='application/json'
+        )
+
+        self.assertEqual(
+            respuesta.json(),
+            {
+                'ok': True,
+                'redirect': reverse('perfil'),
+            }
+        )
+
+        usuaria.refresh_from_db()
+        self.assertEqual(usuaria.first_name, 'Ana')
+        self.assertTrue(usuaria.foto)
 
 
 # =========================================================

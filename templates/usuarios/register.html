@@ -21,7 +21,7 @@
             </div>
         {% endif %}
 
-        <form method="POST" enctype="multipart/form-data">
+        <form method="POST" enctype="multipart/form-data" data-sin-recargar>
             {% csrf_token %}
 
             <div class="form-group">
@@ -107,5 +107,5 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{% static 'js/usuarios.js' %}"></script>
+    <script src="{% static 'js/usuarios.js' %}" defer></script>
 {% endblock %}

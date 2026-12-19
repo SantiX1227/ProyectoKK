@@ -332,3 +332,31 @@
   cursor: progress;
   opacity: 0.75;
 }
+
+
+/* ==========================================================================
+   5. Registro y perfil sin recargar (usuarios.js)
+   ========================================================================== */
+
+/* Miniatura de la foto elegida dentro del recuadro del registro */
+.file-dropzone-preview {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 0.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+/* Perfil: el avatar muestra la foto nueva antes de guardar */
+.profile-avatar-wrapper.is-vista-previa .profile-avatar {
+  border-color: var(--primary-soft);
+  box-shadow: 0 0 0 3px var(--primary), var(--shadow-md);
+}
+
+/* Mientras se envía el formulario */
+.profile-card button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}

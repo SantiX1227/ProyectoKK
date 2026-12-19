@@ -28,6 +28,29 @@ def _quiere_json(request):
     return 'application/json' in request.headers.get('Accept', '')
 
 
+def _errores_json(form):
+    """
+    Errores del formulario para mostrarlos sin recargar:
+    {campo: [mensajes]}; '__all__' son los errores generales.
+    """
+
+    errores = {
+        campo: [
+            error['message']
+            for error in lista
+        ]
+        for campo, lista in form.errors.get_json_data().items()
+    }
+
+    return JsonResponse(
+        {
+            'ok': False,
+            'errores': errores,
+        },
+        status=400
+    )
+
+
 def _destino_tras_login(request):
     """
     La página que se quería abrir (?next=) si es de esta web;
@@ -127,7 +150,18 @@ def registrarse(request):
                 'Ya puedes registrar tu primera cagada.'
             )
 
+            if _quiere_json(request):
+                return JsonResponse({
+                    'ok': True,
+                    'redirect': reverse('home'),
+                })
+
             return redirect('home')
+
+        # Con JavaScript, los errores se muestran sin recargar (y la foto
+        # elegida no se pierde)
+        if _quiere_json(request):
+            return _errores_json(form)
 
     else:
 
@@ -161,7 +195,16 @@ def perfil(request):
                 'Tu perfil de mierda se actualizó.'
             )
 
+            if _quiere_json(request):
+                return JsonResponse({
+                    'ok': True,
+                    'redirect': reverse('perfil'),
+                })
+
             return redirect('perfil')
+
+        if _quiere_json(request):
+            return _errores_json(form)
 
     else:
 

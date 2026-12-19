@@ -894,10 +894,15 @@ a.card {
   box-shadow: 0 0 0 4px var(--primary-ring);
 }
 
-/* Campo con error de validación (setCustomValidity o HTML5) */
+/* Campo con error de validación (setCustomValidity, HTML5 o los errores
+   que usuarios.js muestra sin recargar con aria-invalid) */
 .form-group input:user-invalid,
-.django-as-p input:user-invalid {
-  border-color: var(--danger);
+.django-as-p input:user-invalid,
+.form-group [aria-invalid="true"],
+.django-as-p [aria-invalid="true"] {
+  /* !important: las reglas generales de campos (input:not(...):not(...)…)
+     son más específicas y si no el borde rojo nunca se veía */
+  border-color: var(--danger) !important;
   box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
 }
 
