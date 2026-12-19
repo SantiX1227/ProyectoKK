@@ -91,6 +91,9 @@ frameworks de frontend) y pensada **primero para el móvil**.
 ### 👤 Cuentas
 - Registro, inicio de sesión **con el correo**, perfil con foto, cambio y recuperación de
   contraseña y eliminación de la cuenta.
+- Botón para **ver la contraseña** y aviso de **Bloq Mayús** en todos los campos de contraseña.
+- El login, el registro y el perfil muestran los **errores sin recargar la página**: no se
+  pierde lo escrito ni la foto elegida, que además se ve antes de guardar.
 - **Avisos** en ventanas modales tras cada acción (registrar, editar, eliminar…).
 
 ---
@@ -266,8 +269,8 @@ apps/
 templates/              Plantillas HTML (una carpeta por app; base.html e includes/)
 static/
   css/                  Sistema de diseño (base.css) y estilos por sección
-  js/                   Cronómetro, reacciones, geolocalización, mapa, avisos y animación
-                        de la racha
+  js/                   Cronómetro, reacciones, geolocalización, mapa, avisos, animación
+                        de la racha y formularios de usuario sin recargar
 tests/                  Tests automáticos (python manage.py test)
 manage.py
 requirements.txt
