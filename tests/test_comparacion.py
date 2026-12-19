@@ -15,12 +15,20 @@ Reglas que vigilan (CLAUDE.md):
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.db import connection
+from django.test import RequestFactory, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.analytics import services
+from apps.analytics.views import analytics_comparacion
 from apps.cagadas.models import Cagada
 from apps.ubicaciones.models import Ubicacion
+
+
+# Consultas de una página de comparación (antes del refactor: 18-20)
+MAXIMO_CONSULTAS = 20
 
 
 def crear_usuario(nombre, activo=True):
@@ -275,3 +283,63 @@ class ComparacionTests(TestCase):
             with self.subTest(coordenada=coordenada):
                 self.assertNotContains(respuesta, coordenada)
                 self.assertNotContains(respuesta, coordenada.replace('.', ','))
+
+
+class MarcadorTests(TestCase):
+
+    def fila(self, quien):
+
+        return {'ganador': quien}
+
+    def test_gana_quien_suma_mas_puntos(self):
+
+        metricas = [
+            self.fila('actual'),
+            self.fila('actual'),
+            self.fila('comparado'),
+            self.fila('empate'),
+            self.fila(None),
+        ]
+
+        self.assertEqual(services.marcador(metricas), (2, 1, 'actual'))
+
+    def test_empate_y_victoria_del_rival(self):
+
+        self.assertEqual(
+            services.marcador([self.fila('actual'), self.fila('comparado')]),
+            (1, 1, 'empate')
+        )
+        self.assertEqual(
+            services.marcador([self.fila('comparado')]),
+            (0, 1, 'comparado')
+        )
+        self.assertEqual(services.marcador([]), (0, 0, 'empate'))
+
+
+class ConsultasComparacionTests(TestCase):
+
+    def test_numero_de_consultas(self):
+
+        yo = crear_usuario('yo_consultas')
+        rival = crear_usuario('rival_consultas')
+
+        bogota = Ubicacion.objects.create(
+            usuario=rival,
+            nombre='Bogotá',
+            tipo='Casa',
+            latitud='4.711000',
+            longitud='-74.072100',
+        )
+
+        for minutos in (5, 10, 15):
+            crear_cagada(yo, minutos)
+            crear_cagada(rival, minutos, ubicacion=bogota)
+
+        peticion = RequestFactory().get('/')
+        peticion.user = yo
+
+        with CaptureQueriesContext(connection) as consultas:
+            respuesta = analytics_comparacion(peticion, rival.id)
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertLessEqual(len(consultas), MAXIMO_CONSULTAS)
