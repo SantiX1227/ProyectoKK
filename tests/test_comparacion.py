@@ -158,6 +158,20 @@ class ComparacionTests(TestCase):
             404
         )
 
+    def test_el_superusuario_no_es_un_rival(self):
+
+        admin = get_user_model().objects.create_superuser(
+            username='admin',
+            email='admin@example.com',
+            password='clave-de-prueba-123'
+        )
+
+        self.assertEqual(self.comparar(admin).status_code, 404)
+
+        respuesta = self.client.get(reverse('analytics'))
+
+        self.assertNotIn(admin, respuesta.context['usuarios_comparables'])
+        
     def test_la_lista_de_rivales_no_incluye_a_uno_mismo_ni_desactivados(self):
 
         crear_usuario('desactivado', activo=False)

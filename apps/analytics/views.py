@@ -1,6 +1,5 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib.auth import get_user_model
 from apps.cagadas.anual import resumen_anual
 from apps.cagadas.models import Cagada
 from apps.cagadas.rachas import (
@@ -13,7 +12,6 @@ from .evolucion import evolucion
 from .insights import generar_insights
 
 
-Usuario = get_user_model()
 
 
 @login_required
@@ -92,16 +90,15 @@ def analytics_comparacion(request, usuario_id):
 
     usuario_actual = request.user
 
-    # Solo usuarios activos, como en la lista de rivales (también por URL directa)
-    usuario_comparado = get_object_or_404(
-        Usuario,
-        id=usuario_id,
-        is_active=True
-    )
-
     # No permitimos compararse contra uno mismo
-    if usuario_comparado.id == usuario_actual.id:
+    if usuario_id == usuario_actual.id:
         return redirect('analytics')
+
+    # Solo los de la lista de rivales (también por URL directa)
+    usuario_comparado = get_object_or_404(
+        services.usuarios_comparables(usuario_actual),
+        id=usuario_id
+    )
 
     cagadas_actual = Cagada.objects.filter(
         usuario=usuario_actual,

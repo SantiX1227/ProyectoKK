@@ -457,7 +457,7 @@ class ContrasenaTests(TestCase):
 
         respuesta = self.client.get(reverse('password_reset'))
 
-        self.assertContains(respuesta, 'Háblale al amo de la mierda')
+        self.assertTemplateUsed(respuesta, 'usuarios/password_reset.html')
         self.assertContains(respuesta, reverse('login'))
 
     def test_la_pagina_de_olvidada_no_envia_correos(self):

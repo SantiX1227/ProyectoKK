@@ -43,17 +43,19 @@ NOMBRES_DIAS = {
 
 def usuarios_comparables(usuario):
     """
-    Usuarios activos con los que se puede comparar `usuario` (todos menos él).
+    Usuarios activos con los que se puede comparar `usuario`: todos menos él
+    y los superusuarios, que solo administran la app.
     """
 
     return (
         Usuario.objects
-        .filter(is_active=True)
+        .filter(
+            is_active=True,
+            is_superuser=False
+        )
         .exclude(id=usuario.id)
         .order_by('username')
     )
-
-
 # =========================================================
 # AGRUPACIONES Y EXTREMOS (reutilizables)
 # =========================================================
