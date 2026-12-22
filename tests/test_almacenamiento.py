@@ -10,8 +10,10 @@ from io import BytesIO
 from unittest.mock import patch
 
 import cloudinary
+from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
-from django.test import SimpleTestCase
+from django.core.files.storage import default_storage
+from django.test import SimpleTestCase, TestCase, override_settings
 from PIL import Image
 
 from apps.usuarios.almacenamiento import LADO_MAXIMO, FotosCloudinary
@@ -101,3 +103,77 @@ class FotosCloudinaryTests(SimpleTestCase):
         self.fotos.delete('usuarios/abc.jpg')
 
         self.assertEqual(destruir.call_args.args, ('usuarios/abc',))
+
+
+
+# =========================================================
+# Borrar la foto vieja
+# =========================================================
+
+@override_settings(
+    STORAGES={
+        # En memoria: ni media/ ni Cloudinary
+        'default': {
+            'BACKEND': 'django.core.files.storage.InMemoryStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+)
+class FotoViejaTests(TestCase):
+
+    def setUp(self):
+
+        self.usuaria = get_user_model().objects.create_user(
+            username='usuaria',
+            email='usuaria@example.com',
+            password='clave-de-prueba-123'
+        )
+        self.usuaria.foto.save('vieja.jpg', crear_foto(10, 10))
+        self.vieja = self.usuaria.foto.name
+
+    def test_al_cambiarla_se_borra_solo_la_vieja(self):
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self.usuaria.foto.save('nueva.jpg', crear_foto(10, 10))
+
+        self.assertFalse(default_storage.exists(self.vieja))
+        self.assertTrue(default_storage.exists(self.usuaria.foto.name))
+
+    def test_al_quitarla_se_borra(self):
+
+        self.usuaria.foto = ''
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self.usuaria.save()
+
+        self.assertFalse(default_storage.exists(self.vieja))
+
+    def test_al_guardar_otros_datos_se_conserva(self):
+
+        self.usuaria.first_name = 'Ana'
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self.usuaria.save()
+            self.usuaria.save(update_fields=['last_login'])
+
+        self.assertTrue(default_storage.exists(self.vieja))
+
+    def test_al_eliminar_la_cuenta_se_borra(self):
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self.usuaria.delete()
+
+        self.assertFalse(default_storage.exists(self.vieja))
+
+    def test_si_el_borrado_falla_la_cuenta_se_elimina_igual(self):
+
+        with (
+            patch.object(default_storage, 'delete', side_effect=OSError),
+            self.assertLogs('apps.usuarios.signals', 'ERROR'),
+            self.captureOnCommitCallbacks(execute=True)
+        ):
+            self.usuaria.delete()
+
+        self.assertFalse(get_user_model().objects.exists())
