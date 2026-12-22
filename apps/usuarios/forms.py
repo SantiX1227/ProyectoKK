@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 from django.utils import timezone
 
@@ -68,6 +69,16 @@ class RegistroUsuarioForm(EmailUnicoMixin, FechaNacimientoMixin, UserCreationFor
         required=True
     )
 
+    codigo_invitacion = forms.CharField(
+        max_length=100,
+        widget=forms.TextInput(
+            attrs={
+                'autocomplete': 'off',
+                'autocapitalize': 'none',
+                'spellcheck': 'false',
+            }
+        )
+    )
     class Meta:
         model = Usuario
 
@@ -90,7 +101,20 @@ class RegistroUsuarioForm(EmailUnicoMixin, FechaNacimientoMixin, UserCreationFor
                 }
             ),
         }
+    
+    def clean_codigo_invitacion(self):
 
+        codigo = self.cleaned_data['codigo_invitacion']
+
+        # Sin distinguir mayúsculas: el teclado del celular
+        # suele poner la primera letra en mayúscula
+        if codigo.casefold() != settings.CODIGO_INVITACION.casefold():
+            raise forms.ValidationError(
+                'Ese código no es. Pídeselo al amo de la mierda.'
+            )
+
+        return codigo
+    
 class PerfilUsuarioForm(EmailUnicoMixin, FechaNacimientoMixin, forms.ModelForm):
 
     class Meta:

@@ -32,6 +32,10 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Código que se pide para crear una cuenta. Si falta en .env,
+# nadie puede registrarse (mejor cerrado que abierto por olvido)
+CODIGO_INVITACION = os.getenv('CODIGO_INVITACION', '').strip()
+
 # Application definition
 
 INSTALLED_APPS = [

@@ -26,6 +26,7 @@ from PIL import Image
 
 CLAVE = 'clave-de-prueba-123'
 CLAVE_NUEVA = 'otra-clave-segura-456'
+CODIGO = 'codigo-de-prueba'
 
 Usuario = get_user_model()
 
@@ -242,7 +243,7 @@ class LogoutTests(TestCase):
 # =========================================================
 # Registro
 # =========================================================
-
+@override_settings(CODIGO_INVITACION=CODIGO)
 class RegistroTests(TestCase):
 
     def datos(self, **cambios):
@@ -255,6 +256,7 @@ class RegistroTests(TestCase):
             'fecha_nacimiento': '2000-01-15',
             'password1': CLAVE_NUEVA,
             'password2': CLAVE_NUEVA,
+            'codigo_invitacion': CODIGO,
         }
 
         datos.update(cambios)
@@ -275,6 +277,35 @@ class RegistroTests(TestCase):
         self.assertRedirects(respuesta, reverse('home'), fetch_redirect_response=False)
         self.assertTrue(Usuario.objects.filter(email='nueva@example.com').exists())
         self.assertTrue(sesion_iniciada(self.client))
+
+    def test_sin_el_codigo_correcto_no_se_crea_la_cuenta(self):
+
+        for codigo in ('', 'otro-codigo'):
+
+            with self.subTest(codigo=codigo):
+
+                respuesta = self.registrarse(codigo_invitacion=codigo)
+
+                self.assertIn('codigo_invitacion', respuesta.context['form'].errors)
+                self.assertFalse(Usuario.objects.exists())
+                self.assertFalse(sesion_iniciada(self.client))
+
+    def test_el_codigo_no_distingue_mayusculas_ni_espacios(self):
+
+        self.registrarse(codigo_invitacion=f' {CODIGO.capitalize()} ')
+
+        self.assertTrue(Usuario.objects.exists())
+
+    @override_settings(CODIGO_INVITACION='')
+    def test_si_falta_el_codigo_en_la_configuracion_nadie_se_registra(self):
+
+        for codigo in ('', ' ', CODIGO):
+
+            with self.subTest(codigo=codigo):
+
+                self.registrarse(codigo_invitacion=codigo)
+
+                self.assertFalse(Usuario.objects.exists())
 
     def test_correo_repetido(self):
 
@@ -459,7 +490,7 @@ def foto_de_prueba():
 # Las fotos de estos tests van a una carpeta temporal, no a media/
 MEDIA_TEMPORAL = tempfile.mkdtemp()
 
-
+@override_settings(CODIGO_INVITACION=CODIGO)
 @override_settings(MEDIA_ROOT=MEDIA_TEMPORAL)
 class RegistroYPerfilSinRecargarTests(TestCase):
 
@@ -477,6 +508,7 @@ class RegistroYPerfilSinRecargarTests(TestCase):
             'password1': CLAVE_NUEVA,
             'password2': CLAVE_NUEVA,
             'foto': foto_de_prueba(),
+            'codigo_invitacion': CODIGO,
         }
 
         datos.update(cambios)
@@ -502,6 +534,7 @@ class RegistroYPerfilSinRecargarTests(TestCase):
 
         self.assertIn('email', errores)
         self.assertIn('password2', errores)
+        self.assertNotIn('codigo_invitacion', errores)
         self.assertEqual(Usuario.objects.count(), 1)
 
     def test_registro_correcto_con_foto(self):
