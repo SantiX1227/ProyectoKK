@@ -491,7 +491,18 @@ def foto_de_prueba():
 MEDIA_TEMPORAL = tempfile.mkdtemp()
 
 @override_settings(CODIGO_INVITACION=CODIGO)
-@override_settings(MEDIA_ROOT=MEDIA_TEMPORAL)
+@override_settings(
+    MEDIA_ROOT=MEDIA_TEMPORAL,
+    # Aunque .env tenga CLOUDINARY_URL, los tests no suben nada
+    STORAGES={
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+)
 class RegistroYPerfilSinRecargarTests(TestCase):
 
     @classmethod

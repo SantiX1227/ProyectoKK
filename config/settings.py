@@ -161,3 +161,16 @@ LOGIN_URL = 'login'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Con CLOUDINARY_URL, las fotos de perfil van a Cloudinary (producción).
+# Sin ella, a media/ (desarrollo). El SDK lee la variable del entorno.
+if os.getenv('CLOUDINARY_URL'):
+
+    STORAGES = {
+        'default': {
+            'BACKEND': 'apps.usuarios.almacenamiento.FotosCloudinary',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }

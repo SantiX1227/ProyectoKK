@@ -29,6 +29,7 @@ frameworks de frontend) y pensada **primero para el móvil**.
 
 ### ⏱️ Registro de cagadas
 - **Cronómetro** para medir la duración: iniciar, terminar y reiniciar (con confirmación).
+  Las horas las pone el **servidor**, no el reloj del celular.
   El tiempo no se pierde al recargar la página, si el formulario vuelve con un error o al
   salir a crear una ubicación nueva.
 - Datos de cada registro: **ubicación**, **calificación** (0–5, con decimales),
@@ -89,6 +90,11 @@ frameworks de frontend) y pensada **primero para el móvil**.
 - **Por categoría** y **por ubicación**.
 - Gráficos hechos con CSS y SVG sencillos, sin librerías y adaptados a pantallas táctiles.
 
+### 🩺 Salud
+- Qué es **lo normal** en una persona sana (frecuencia, duración, consistencia, color…),
+  con sus fuentes, y cómo quedas **tú** en los últimos 30 o 90 días o en todo tu historial.
+- Es orientativo: no sustituye a un médico.
+
 ### 🥊 Comparación entre usuarios
 - Duelo cara a cara con otro usuario, **solo con cagadas públicas** de ambos.
 - **Marcador**: un punto por cada métrica ganada (más constante, **racha imparable**, más
@@ -97,8 +103,10 @@ frameworks de frontend) y pensada **primero para el móvil**.
   **"fiel a su trono"**), y tablas por categorías, días y horas.
 
 ### 👤 Cuentas
-- Registro, inicio de sesión **con el correo**, perfil con foto, cambio y recuperación de
-  contraseña y eliminación de la cuenta.
+- Registro con **código de invitación**, inicio de sesión **con el correo**, perfil con foto,
+  cambio de contraseña y eliminación de la cuenta.
+- ¿Contraseña olvidada? No se envían correos: se le pide al amo de la mierda, que pone una
+  temporal desde el panel de administración.
 - Botón para **ver la contraseña** y aviso de **Bloq Mayús** en todos los campos de contraseña.
 - El login, el registro y el perfil muestran los **errores sin recargar la página**: no se
   pierde lo escrito ni la foto elegida, que además se ve antes de guardar.
@@ -127,7 +135,7 @@ Cada usuario solo puede ver y modificar **sus propios** registros y ubicaciones.
 |---|---|
 | Backend | Python 3.12+ · Django 6.1 |
 | Base de datos | PostgreSQL (con `psycopg` 3) |
-| Imágenes (fotos de perfil) | Pillow |
+| Imágenes (fotos de perfil) | Pillow · [Cloudinary](https://cloudinary.com/) (opcional, para producción) |
 | Configuración | `python-dotenv` (variables en un archivo `.env`) |
 | Frontend | Plantillas de Django, CSS propio y JavaScript sin frameworks |
 | Mapa | [Leaflet](https://leafletjs.com/) 1.9 + [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) 1.5 (desde CDN) con mosaicos de [OpenStreetMap](https://www.openstreetmap.org/) |
@@ -196,6 +204,7 @@ contenido, cambiando los valores por los tuyos:
 SECRET_KEY=pon-aqui-una-clave-larga-y-aleatoria
 DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
+CODIGO_INVITACION=elige-un-codigo
 
 DB_NAME=proyectokk
 DB_USER=proyectokk
@@ -209,6 +218,8 @@ DB_PORT=5432
 | `SECRET_KEY` | Clave secreta de Django. **Obligatoria**: sin ella la app no arranca. |
 | `DEBUG` | `True` solo en desarrollo. Si falta o tiene otro valor, vale `False`. |
 | `ALLOWED_HOSTS` | Dominios desde los que se puede abrir la app, separados por comas. |
+| `CODIGO_INVITACION` | Código que se pide al crear una cuenta. Si falta, nadie puede registrarse. |
+| `CLOUDINARY_URL` | Opcional. Con ella, las fotos de perfil se guardan en Cloudinary; sin ella, en `media/`. |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Conexión a PostgreSQL. |
 
 Para generar una `SECRET_KEY` nueva:
@@ -241,18 +252,18 @@ El panel de administración está en `/admin/`. Como la app inicia sesión con e
 python manage.py runserver
 ```
 
-Abre **http://localhost:8000** en el navegador, crea una cuenta y empieza a registrar.
+Abre **http://localhost:8000** en el navegador, crea una cuenta (con tu
+`CODIGO_INVITACION`) y empieza a registrar.
 
 ### Notas útiles
 
-- **Recuperar contraseña:** en desarrollo, los correos no se envían de verdad, sino que
-  se **muestran en la terminal** donde corre `runserver`. Ahí encontrarás el enlace para
-  restablecer la contraseña.
+- **Contraseña olvidada:** en `/admin/` → Usuarios, abre la cuenta y ponle una contraseña
+  temporal. La persona la cambia después desde su perfil.
 - **Geolocalización:** el navegador solo la permite en `localhost` o con **HTTPS**. Si
   abres la app desde el móvil usando la IP de tu ordenador (`http://192.168.x.x:8000`),
   tendrás que escribir las coordenadas a mano.
-- **Fotos de perfil:** se guardan en la carpeta `media/`. Con `DEBUG=True`, Django las
-  sirve automáticamente.
+- **Fotos de perfil:** se guardan en la carpeta `media/` y, con `DEBUG=True`, Django las
+  sirve automáticamente. Si defines `CLOUDINARY_URL`, van a Cloudinary.
 - **Probarlo desde el móvil en la misma red:** añade la IP de tu ordenador a
   `ALLOWED_HOSTS` y arranca con `python manage.py runserver 0.0.0.0:8000`.
 - **Tests automáticos:** `python manage.py test` ejecuta todos (están en la carpeta
@@ -274,6 +285,7 @@ apps/
   feed/                 Feed público y reacciones
   analytics/            Analítica personal y comparación entre usuarios: cálculos en
                         services.py, evolución (evolucion.py) e insights (insights.py)
+  salud/                Valores de referencia y comparación con tus registros
   core/                 Página de inicio y filtros de plantilla (|duracion, |distancia)
 templates/              Plantillas HTML (una carpeta por app; base.html e includes/)
 static/
@@ -303,17 +315,19 @@ requirements.txt
 ## Estado del proyecto
 
 En desarrollo. Ya funcionan el registro, las ubicaciones, el historial (con orden, filtros
-y favoritas), el feed, la analítica (con evolución e insights automáticos), el mapa, la
-racha diaria, el resumen del año y la comparación, con el diseño final adaptado al móvil y
-226 tests automáticos.
+y favoritas), el feed, la analítica (con evolución e insights automáticos), la salud, el
+mapa, la racha diaria, el resumen del año y la comparación, con el diseño final adaptado al
+móvil y 346 tests automáticos.
 
-Próximos pasos, en este orden:
+Ahora toca **publicar la app** para un grupo pequeño de amigos, con servicios gratuitos
+(Render, Neon y Cloudinary):
 
-1. [ ] Comparación con valores de referencia de una persona promedio.
-2. [ ] Que el servidor guarde las horas del cronómetro (sin depender del reloj del móvil).
-3. [ ] **Publicar la app** (antes del 21 de diciembre de 2026): servir las librerías del
-       mapa desde el propio proyecto, HTTPS, correo real para recuperar la contraseña,
-       archivos estáticos y el resto de la configuración de producción.
+- [x] Contraseña olvidada sin correos.
+- [x] Registro con código de invitación.
+- [x] Fotos de perfil en Cloudinary.
+- [ ] Librerías del mapa servidas desde el propio proyecto.
+- [ ] Configuración de producción: HTTPS, archivos estáticos y `.env.example`.
+- [ ] Base de datos en Neon y app en Render.
 
 Para una actualización después de publicar:
 
