@@ -591,12 +591,15 @@ class AnimacionRachaTests(RegistroTestCase):
 
     def test_la_segunda_del_dia_no_repite_la_animacion(self):
 
-        self.registrar()
+        horas = {
+            'inicio': timezone.now() - timedelta(minutes=6),
+            'final': timezone.now() - timedelta(minutes=1),
+        }
+
+        self.registrar(**horas)
         self.ver_inicio()
 
-        self.registrar(
-            final=timezone.now() - timedelta(seconds=30)
-        )
+        self.registrar(**horas)
 
         self.assertNotIn('racha_encendida', self.client.session)
         self.assertNotContains(self.ver_inicio(), 'id="racha-celebracion"')
