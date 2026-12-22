@@ -439,7 +439,7 @@ requirements.txt
 [Despliegue](#despliegue)). Funcionan el registro, las ubicaciones, el historial (con orden,
 filtros y favoritas), el feed, la analítica (con evolución e insights automáticos), la salud,
 el mapa, la racha diaria, el resumen del año y la comparación, con el diseño final adaptado al
-móvil y 352 tests automáticos.
+móvil y 354 tests automáticos.
 
 Próxima actualización:
 

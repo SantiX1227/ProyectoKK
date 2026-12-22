@@ -1,9 +1,9 @@
-{% with url_actual=request.resolver_match.url_name %}
+{% load static %}{% with url_actual=request.resolver_match.url_name %}
 <header class="navbar">
     <div class="navbar-container">
 
         <a href="{% url 'home' %}" class="navbar-brand">
-            <span class="navbar-logo">💩</span>
+            <img class="navbar-logo" src="{% static 'img/logo.svg' %}" alt="">
             <span>Proyecto KK</span>
         </a>
 

@@ -6,6 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Proyecto KK{% endblock %}</title>
 
+    <!-- Logo: pestaña del navegador y acceso directo en iPhone y Android -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}">
+    <link rel="apple-touch-icon" href="{% static 'img/logo-180.png' %}">
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+
     <!-- Fuente -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
