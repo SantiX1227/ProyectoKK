@@ -1,9 +1,25 @@
+from django.http import HttpResponse
 from django.shortcuts import render, redirect
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 
 from apps.analytics.insights import generar_insights
 from apps.cagadas.anual import resumen_anual
 from apps.cagadas.models import Cagada
 from apps.cagadas.rachas import resumen_racha
+
+@require_safe
+@never_cache
+def despierta(request):
+    """
+    Página mínima que un servicio externo visita cada pocos minutos para que
+    Render no duerma la app. No usa la base de datos: así Neon sí descansa.
+    """
+
+    return HttpResponse(
+        'Aquí seguimos, cagando.',
+        content_type='text/plain; charset=utf-8'
+    )
 
 
 def home(request):

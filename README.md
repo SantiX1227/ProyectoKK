@@ -137,8 +137,9 @@ Cada usuario solo puede ver y modificar **sus propios** registros y ubicaciones.
 | Base de datos | PostgreSQL (con `psycopg` 3) |
 | Imágenes (fotos de perfil) | Pillow · [Cloudinary](https://cloudinary.com/) (opcional, para producción) |
 | Configuración | `python-dotenv` (variables en un archivo `.env`) |
+| Producción | [Render](https://render.com/) con gunicorn y WhiteNoise · [Neon](https://neon.com/) (PostgreSQL) |
 | Frontend | Plantillas de Django, CSS propio y JavaScript sin frameworks |
-| Mapa | [Leaflet](https://leafletjs.com/) 1.9 + [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) 1.5 (desde CDN) con mosaicos de [OpenStreetMap](https://www.openstreetmap.org/) |
+| Mapa | [Leaflet](https://leafletjs.com/) 1.9 + [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) 1.5 (incluidos en `static/vendor/`) con mosaicos de [OpenStreetMap](https://www.openstreetmap.org/) |
 
 ---
 
@@ -150,7 +151,7 @@ Cada usuario solo puede ver y modificar **sus propios** registros y ubicaciones.
   Comprobado con Python 3.14.
 - **PostgreSQL** instalado y en marcha.
 - **Git**.
-- Conexión a internet para el mapa (Leaflet y los mosaicos se cargan desde fuera).
+- Conexión a internet para el mapa (los mosaicos se cargan desde OpenStreetMap).
 
 ### 1. Clonar el repositorio
 
@@ -197,8 +198,8 @@ CREATE DATABASE proyectokk OWNER proyectokk;
 
 ### 5. Crear el archivo `.env`
 
-En la raíz del proyecto (junto a `manage.py`), crea un archivo llamado `.env` con este
-contenido, cambiando los valores por los tuyos:
+En la raíz del proyecto (junto a `manage.py`), copia `.env.example` como `.env` y cambia los
+valores por los tuyos. Lo mínimo es:
 
 ```env
 SECRET_KEY=pon-aqui-una-clave-larga-y-aleatoria
@@ -317,7 +318,7 @@ requirements.txt
 En desarrollo. Ya funcionan el registro, las ubicaciones, el historial (con orden, filtros
 y favoritas), el feed, la analítica (con evolución e insights automáticos), la salud, el
 mapa, la racha diaria, el resumen del año y la comparación, con el diseño final adaptado al
-móvil y 346 tests automáticos.
+móvil y 351 tests automáticos.
 
 Ahora toca **publicar la app** para un grupo pequeño de amigos, con servicios gratuitos
 (Render, Neon y Cloudinary):
@@ -325,8 +326,8 @@ Ahora toca **publicar la app** para un grupo pequeño de amigos, con servicios g
 - [x] Contraseña olvidada sin correos.
 - [x] Registro con código de invitación.
 - [x] Fotos de perfil en Cloudinary.
-- [ ] Librerías del mapa servidas desde el propio proyecto.
-- [ ] Configuración de producción: HTTPS, archivos estáticos y `.env.example`.
+- [x] Librerías del mapa servidas desde el propio proyecto.
+- [x] Configuración de producción: HTTPS, archivos estáticos y `.env.example`.
 - [ ] Base de datos en Neon y app en Render.
 
 Para una actualización después de publicar:

@@ -162,15 +162,82 @@ LOGIN_URL = 'login'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
+
 # Con CLOUDINARY_URL, las fotos de perfil van a Cloudinary (producción).
 # Sin ella, a media/ (desarrollo). El SDK lee la variable del entorno.
 if os.getenv('CLOUDINARY_URL'):
+    STORAGES['default']['BACKEND'] = 'apps.usuarios.almacenamiento.FotosCloudinary'
 
-    STORAGES = {
-        'default': {
-            'BACKEND': 'apps.usuarios.almacenamiento.FotosCloudinary',
+
+# =========================================================
+# PRODUCCIÓN (Render)
+# =========================================================
+
+# Render define RENDER=true él solo; en local nada de esto se activa
+if os.getenv('RENDER') == 'true':
+
+    DEBUG = False
+
+    # La dirección que Render le da a la app (algo.onrender.com)
+    ALLOWED_HOSTS.append(
+        os.environ['RENDER_EXTERNAL_HOSTNAME']
+    )
+
+    # Render recibe el HTTPS y avisa a Django con esta cabecera.
+    # También pasa de http a https, así que aquí no hace falta
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+
+    # Neon solo acepta conexiones cifradas. Se reutilizan un rato
+    # y se comprueban antes, porque Neon se duerme sin uso
+    DATABASES['default'].update({
+        'OPTIONS': {
+            'sslmode': 'require',
         },
-        'staticfiles': {
-            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        'CONN_MAX_AGE': 300,
+        'CONN_HEALTH_CHECKS': True,
+    })
+
+    # WhiteNoise sirve el CSS y el JS. Cada archivo lleva su versión en
+    # el nombre: al actualizar la app, nadie se queda con uno viejo
+    STATIC_ROOT = BASE_DIR / 'staticfiles'
+    STORAGES['staticfiles']['BACKEND'] = (
+        'whitenoise.storage.CompressedManifestStaticFilesStorage'
+    )
+    MIDDLEWARE.insert(
+        1,
+        'whitenoise.middleware.WhiteNoiseMiddleware'
+    )
+
+    # Sin esto, los errores no se verían en los registros de Render
+    LOGGING = {
+        'version': 1,
+        'disable_existing_loggers': False,
+        'handlers': {
+            'consola': {
+                'class': 'logging.StreamHandler',
+            },
+        },
+        'root': {
+            'handlers': ['consola'],
+            'level': 'WARNING',
         },
     }
+
+    # Avisos de «check --deploy» que aquí no aplican
+    SILENCED_SYSTEM_CHECKS = [
+        'mail.E001',      # la app no envía correos
+        'security.W005',  # el dominio onrender.com no es nuestro
+        'security.W008',  # Render ya pasa de http a https
+        'security.W021',  # igual que W005
+    ]

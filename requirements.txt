@@ -3,3 +3,5 @@ pillow==12.3.0
 psycopg[binary]==3.3.5
 python-dotenv==1.2.3
 cloudinary==1.49.0
+gunicorn==27.0.1
+whitenoise==6.12.0
