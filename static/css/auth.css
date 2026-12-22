@@ -360,3 +360,81 @@
   cursor: progress;
   opacity: 0.75;
 }
+
+
+/* ==========================================================================
+   6. Contraseña olvidada: «Háblale al amo de la mierda»
+   ========================================================================== */
+
+.amo-icono {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto 1rem;
+  padding-top: 1.6rem;
+  line-height: 1;
+}
+
+.amo-caca {
+  display: block;
+  font-size: 4.5rem;
+}
+
+.amo-corona {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  font-size: 2.2rem;
+  transform: translateX(-50%);
+  animation: amo-corona 2.4s ease-in-out infinite;
+}
+
+@keyframes amo-corona {
+  0%, 100% { transform: translateX(-50%) rotate(-6deg); }
+  50%      { transform: translateX(-50%) translateY(-5px) rotate(6deg); }
+}
+
+.amo-pasos {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.amo-pasos li {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  background-color: var(--surface-alt);
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  counter-increment: paso;
+}
+
+.amo-pasos li::before {
+  content: counter(paso);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.amo-nota {
+  margin-top: 1.25rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amo-corona {
+    animation: none;
+  }
+}

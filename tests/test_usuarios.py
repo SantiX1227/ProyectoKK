@@ -422,36 +422,22 @@ class ContrasenaTests(TestCase):
         self.usuaria.refresh_from_db()
         self.assertTrue(self.usuaria.check_password(CLAVE))
 
-    def test_recuperarla_envia_un_correo(self):
+    def test_si_se_olvida_se_le_pide_al_amo(self):
+
+        respuesta = self.client.get(reverse('password_reset'))
+
+        self.assertContains(respuesta, 'Háblale al amo de la mierda')
+        self.assertContains(respuesta, reverse('login'))
+
+    def test_la_pagina_de_olvidada_no_envia_correos(self):
 
         respuesta = self.client.post(
             reverse('password_reset'),
             {'email': 'usuaria@example.com'}
         )
 
-        self.assertRedirects(
-            respuesta,
-            reverse('password_reset_done'),
-            fetch_redirect_response=False
-        )
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['usuaria@example.com'])
-
-    def test_recuperar_no_revela_si_el_correo_existe(self):
-
-        respuesta = self.client.post(
-            reverse('password_reset'),
-            {'email': 'nadie@example.com'}
-        )
-
-        # Misma respuesta que con un correo real, pero sin enviar nada
-        self.assertRedirects(
-            respuesta,
-            reverse('password_reset_done'),
-            fetch_redirect_response=False
-        )
+        self.assertEqual(respuesta.status_code, 405)
         self.assertEqual(len(mail.outbox), 0)
-
 
 # =========================================================
 # Registro y perfil sin recargar (usuarios.js los envía con fetch)
