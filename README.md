@@ -18,6 +18,7 @@ frameworks de frontend) y pensada **primero para el móvil**.
 - [Cómo funciona](#cómo-funciona)
 - [Tecnologías](#tecnologías)
 - [Instalación y ejecución en local](#instalación-y-ejecución-en-local)
+- [Despliegue](#despliegue)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Privacidad](#privacidad)
 - [Estado del proyecto](#estado-del-proyecto)
@@ -274,6 +275,120 @@ Abre **http://localhost:8000** en el navegador, crea una cuenta (con tu
 
 ---
 
+## Despliegue
+
+La app está publicada para un grupo pequeño de amigos, con servicios gratuitos y sin tarjeta.
+Publicada el 21 de diciembre de 2026.
+
+### Qué hace cada servicio
+
+| Servicio | Para qué | Plan gratuito (diciembre de 2026) |
+|---|---|---|
+| [GitHub](https://github.com/SantiX1227/ProyectoKK) | El código. Cada `push` a `main` actualiza la app | — |
+| [Render](https://dashboard.render.com) | Ejecuta Django (región Virginia) | 750 horas al mes, 512 MB de memoria; se duerme tras 15 min sin visitas y borra los archivos locales al reiniciarse |
+| [Neon](https://console.neon.tech) | Base de datos PostgreSQL (AWS `us-east-1`) | 1 GB y 100 horas de cómputo al mes; se duerme sola tras 5 min |
+| [Cloudinary](https://console.cloudinary.com) | Fotos de perfil | 25 créditos al mes |
+| [UptimeRobot](https://uptimerobot.com) | Visita `/despierta/` cada 5 min para que Render no se duerma, y avisa si la app se cae | 50 monitores |
+| [OpenStreetMap](https://www.openstreetmap.org/) | Dibujo de las calles en el mapa | Sin cuenta |
+
+Piezas de producción en el código:
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| gunicorn | `requirements.txt` | El servidor web (`runserver` es solo para desarrollo) |
+| WhiteNoise | `settings.py` | Sirve el CSS y el JS comprimidos y con la versión en el nombre |
+| Bloque «PRODUCCIÓN (Render)» | Final de `settings.py` | HTTPS, cookies seguras, conexión cifrada y registros. Solo se activa con `RENDER=true`, que pone Render |
+| `FotosCloudinary` | `apps/usuarios/almacenamiento.py` | Sube y borra las fotos si existe `CLOUDINARY_URL` |
+| `/despierta/` | `apps/core/views.py` | Página mínima que no usa la base de datos |
+| `.python-version` | Raíz | Versión de Python que instala Render |
+
+### Configuración de Render
+
+| Campo | Valor |
+|---|---|
+| Language / Branch / Region | Python 3 / `main` / Virginia |
+| Build Command | `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate` |
+| Start Command | `python -m gunicorn config.wsgi:application --workers 1 --threads 4 --timeout 60` |
+| Health Check Path | `/despierta/` |
+
+Variables de entorno (en **Environment**; los valores reales, **nunca** en este repositorio):
+
+| Variable | Valor |
+|---|---|
+| `SECRET_KEY` | Larga, aleatoria y distinta de la local: `python -c "import secrets; print(secrets.token_urlsafe(64))"` |
+| `CODIGO_INVITACION` | El código que se pide al registrarse |
+| `CLOUDINARY_URL` | `cloudinary://API_KEY:API_SECRET@CLOUD_NAME`, sin comillas ni `CLOUDINARY_URL=` delante |
+| `DB_HOST` | El de Neon **sin** `-pooler` |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Los de Neon (botón **Connect**) |
+| `DB_PORT` | `5432` |
+
+`DEBUG` y `ALLOWED_HOSTS` no hacen falta: en Render se configuran solos.
+
+### Actualizar la app
+
+1. Pasar los tests en local: `python manage.py test`.
+2. Hacer commit y `git push` a `main`.
+3. Render instala, reúne los estáticos, ejecuta `migrate` y publica. Si algún paso falla, sigue
+   en marcha la versión anterior.
+
+### Administrar la app publicada
+
+- **Contraseña olvidada o cuentas:** desde `/admin/`, con el correo del superusuario.
+- **Comandos de Django:** Render gratis no tiene consola. Se ejecutan desde el PC apuntando a
+  Neon, en una ventana **nueva** de PowerShell que se **cierra al terminar** (mientras siga
+  abierta, todo afecta a los datos reales):
+
+  ```powershell
+  $env:DB_HOST = Read-Host 'HOST de Neon'
+  $env:DB_NAME = Read-Host 'BASE de Neon'
+  $env:DB_USER = Read-Host 'USUARIO de Neon'
+  $env:DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'CONTRASEÑA de Neon' -AsSecureString)).Password
+  $env:DB_PORT = '5432'; $env:PGSSLMODE = 'require'
+  venv\Scripts\python.exe manage.py createsuperuser
+  ```
+
+  > ⚠️ Nunca ejecutar `flush` en esa ventana: borra **todas** las cuentas y registros,
+  > incluido el superusuario.
+
+- **Copia de seguridad:** el plan gratuito de Neon solo permite volver atrás unas 6 horas. En la
+  misma ventana, con las herramientas de PostgreSQL instaladas (versión igual o superior a la
+  de Neon), se guarda una copia fuera del proyecto:
+
+  ```powershell
+  $env:PGPASSWORD = $env:DB_PASSWORD
+  pg_dump -h $env:DB_HOST -U $env:DB_USER -d $env:DB_NAME -Fc -f "$HOME\Desktop\kk-copia.dump"
+  ```
+
+  La copia contiene datos privados: no subirla a ningún sitio público.
+
+### Si algo falla
+
+Primero, mirar **Render → Logs** y buscar el último `Traceback`: su última línea dice la causa.
+Después, abrir `/despierta/`: si responde, Render está bien y el problema suele estar en la
+base de datos o en Cloudinary.
+
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| Error 500 al registrarse o cambiar la **foto** | `CLOUDINARY_URL` mal escrita | Debe empezar por `cloudinary://`, sin comillas ni `#`. Guardar y volver a desplegar |
+| `Invalid api_key` en los registros | API Key y API Secret intercambiados o con `<` `>` | Copiarlos otra vez de Cloudinary → API Keys. La API Key solo tiene números |
+| Error 500 al entrar, pero `/despierta/` responde | Neon no acepta la conexión | Revisar las variables `DB_*` y si se agotaron las horas en el panel de Neon |
+| `password authentication failed` | Se cambió la contraseña en Neon | Poner la nueva en `DB_PASSWORD` |
+| La primera visita tarda cerca de 1 minuto | Render se durmió | Comprobar que el monitor de UptimeRobot está activo y apunta a `/despierta/` |
+| `Bad Request (400)` | Se usa un dominio distinto al de Render | Añadirlo a la variable `ALLOWED_HOSTS` |
+| «Falta SECRET_KEY» | Falta la variable | Añadirla en Render |
+| El código de invitación nunca funciona | `CODIGO_INVITACION` vacía o distinta | Corregirla en Render |
+| El despliegue falla en `collectstatic` | Un CSS o una plantilla pide un archivo que no existe | El registro dice cuál: subirlo o corregir la ruta |
+| El despliegue falla en `migrate` | Migración sin subir o base inaccesible | `python manage.py makemigrations --check` en local y revisar `DB_*` |
+| La app se rompió tras un `push` | Error en ese cambio | `git revert <commit>` y `git push`, o **Rollback** en Render (no deshace migraciones) |
+| El mapa sale sin calles | OpenStreetMap no responde | Esperar; si pasa a menudo, cambiar de proveedor en `static/js/mapa.js` |
+| Render suspende la app a fin de mes | Se agotaron las 750 horas | Tener solo esta app gratuita encendida; vuelve al mes siguiente |
+
+**Si se filtra una clave**, cambiarla en su servicio y luego en Render: la contraseña en Neon,
+la API Key en Cloudinary y la `SECRET_KEY` generando otra (cierra la sesión de todos, sin
+perder datos).
+
+---
+
 ## Estructura del proyecto
 
 ```
@@ -296,6 +411,8 @@ static/
 tests/                  Tests automáticos (python manage.py test)
 manage.py
 requirements.txt
+.env.example            Plantilla del .env, sin valores reales
+.python-version         Versión de Python en producción
 ```
 
 ---
@@ -310,27 +427,21 @@ requirements.txt
 - Todos los cálculos geográficos se hacen en el servidor, sin enviar coordenadas a
   servicios externos. El mapa sí descarga los mosaicos de OpenStreetMap, que ve la zona
   del mapa que se está mirando.
+- Las **fotos de perfil** se guardan en Cloudinary, sin los datos ocultos del celular.
+- Quien administra la app puede ver los datos de todas las cuentas desde `/admin/`; las
+  contraseñas no, porque se guardan cifradas.
 
 ---
 
 ## Estado del proyecto
 
-En desarrollo. Ya funcionan el registro, las ubicaciones, el historial (con orden, filtros
-y favoritas), el feed, la analítica (con evolución e insights automáticos), la salud, el
-mapa, la racha diaria, el resumen del año y la comparación, con el diseño final adaptado al
+**Publicada** el 21 de diciembre de 2026 para un grupo pequeño de amigos (ver
+[Despliegue](#despliegue)). Funcionan el registro, las ubicaciones, el historial (con orden,
+filtros y favoritas), el feed, la analítica (con evolución e insights automáticos), la salud,
+el mapa, la racha diaria, el resumen del año y la comparación, con el diseño final adaptado al
 móvil y 351 tests automáticos.
 
-Ahora toca **publicar la app** para un grupo pequeño de amigos, con servicios gratuitos
-(Render, Neon y Cloudinary):
-
-- [x] Contraseña olvidada sin correos.
-- [x] Registro con código de invitación.
-- [x] Fotos de perfil en Cloudinary.
-- [x] Librerías del mapa servidas desde el propio proyecto.
-- [x] Configuración de producción: HTTPS, archivos estáticos y `.env.example`.
-- [ ] Base de datos en Neon y app en Render.
-
-Para una actualización después de publicar:
+Próxima actualización:
 
 - [ ] Vincular comidas a cada cagada para ver qué te puede estar cayendo mal.
 
